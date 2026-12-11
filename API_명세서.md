@@ -1,0 +1,315 @@
+# OVENOTE · API 명세서 (v0.3, 2026-12-11)
+
+> v0.2 변경: AI 설계안(`ai/AI_에이전트_설계안.md`) 회의 결정 반영. 버전 분석 결과/되묻기 분리, 되묻기 답변 API, 비교 분석을 시리즈 단위로, AI 목표 달성도 → 사용자 별점, 극복 배지 자동 부여, 챗봇 API 추가. 변경 이력은 맨 아래.
+
+## 0. 공통 규칙
+- Base URL: `/api/v1` · 모든 경로는 **끝 슬래시**를 붙임(Django `APPEND_SLASH`, DRF 라우터 기본값). 기획서와 통일
+- 형식: JSON (`Content-Type: application/json`), 사진 업로드만 `multipart/form-data`
+- 인증: JWT. 헤더 `Authorization: Bearer {accessToken}`. 표의 **인증** 열 — ✅ 필수 / ⭕ 선택(로그인 시 추가 정보 포함) / ❌ 불필요
+- 페이지네이션: `?page=1&size=20` → 응답 `{ "items": [...], "page": 1, "size": 20, "total": 132 }`
+- 시간: ISO-8601 (`2026-12-11T10:30:00+09:00`)
+- 에러 응답: `{ "code": "POST_NOT_FOUND", "message": "게시글을 찾을 수 없습니다." }`
+- 공통 상태코드: 200 OK / 201 Created / 204 No Content / 400 잘못된 요청 / 401 미인증 / 403 권한 없음(남의 비공개 글 등) / 404 없음 / 409 중복·충돌 / 502 외부 API(LLM·기상청) 실패
+- 비공개 버전은 작성자 본인만 조회 가능. 남이 요청하면 404로 응답(존재 자체를 숨김)
+- 스택: Django(DRF) + Vue (AI 설계안 기준). 챗봇 답변만 SSE 스트리밍(`text/event-stream`), Vue는 `fetch` + `ReadableStream`으로 읽음
+
+> 용어: **페이지(Page)** = 메뉴별 베이킹 시리즈 (`/pages/`), **버전(Version)** = 페이지 안의 ver1, ver2… 게시글 (`/versions/`)
+
+---
+
+## 1. 인증 / 회원 (필수)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/accounts/signup/` | 회원가입 | `{ email, password, nickname }` | 201 `{ userId, email, nickname }` | ❌ |
+| POST | `/accounts/login/` | 로그인 | `{ email, password }` | `{ accessToken, refreshToken, user: { userId, nickname, profileImageUrl } }` | ❌ |
+| POST | `/accounts/logout/` | 로그아웃 (refresh 토큰 폐기) | `{ refreshToken }` | 204 | ✅ |
+| POST | `/accounts/token/refresh/` | 액세스 토큰 재발급 | `{ refreshToken }` | `{ accessToken }` | ❌ |
+| GET | `/accounts/check-email/?email=` | 이메일 중복 확인 | query | `{ available: true }` | ❌ |
+| GET | `/accounts/check-nickname/?nickname=` | 닉네임 중복 확인 | query | `{ available: true }` | ❌ |
+| GET | `/users/me/` | 내 정보 | - | `{ userId, email, nickname, profileImageUrl, bio, followerCount, followingCount }` | ✅ |
+| PATCH | `/users/me/` | 내 정보 수정 | `{ nickname?, bio? }` | 수정된 내 정보 | ✅ |
+| POST | `/users/me/profile-image/` | 프로필 사진 업로드 | multipart `image` | `{ profileImageUrl }` | ✅ |
+| DELETE | `/users/me/` | 회원 탈퇴 | `{ password }` | 204 | ✅ |
+| GET | `/users/{userId}/` | 프로필 조회 | - | `{ userId, nickname, profileImageUrl, bio, followerCount, followingCount, pageCount, isFollowing }` | ⭕ |
+| GET | `/users/{userId}/pages/` | 해당 유저의 베이킹 페이지 목록 (공개 버전이 1개 이상인 페이지만, 본인은 전체) | `?page&size` | `{ items: [PageSummary] }` | ⭕ |
+
+## 2. 팔로우 (필수)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/users/{userId}/follow/` | 팔로우 | - | 201 `{ isFollowing: true, followerCount }` | ✅ |
+| DELETE | `/users/{userId}/follow/` | 언팔로우 | - | `{ isFollowing: false, followerCount }` | ✅ |
+| GET | `/users/{userId}/followers/` | 팔로워 목록 | `?page&size` | `{ items: [{ userId, nickname, profileImageUrl, isFollowing }] }` | ⭕ |
+| GET | `/users/{userId}/followings/` | 팔로잉 목록 | `?page&size` | 위와 동일 | ⭕ |
+
+## 3. 오븐 성향 메모 (2순위)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/users/me/oven/` | 내 오븐 메모 조회 | - | `{ ovenType, tempOffset, memo, updatedAt }` | ✅ |
+| PUT | `/users/me/oven/` | 오븐 메모 저장(없으면 생성) | `{ ovenType: "컨벡션", tempOffset: 10, memo: "뒤쪽이 더 탐" }` | 저장된 값 | ✅ |
+
+> `tempOffset`: 표기 온도 대비 실제 온도 차(℃). AI 분석 요청 시 서버가 자동으로 프롬프트에 포함.
+
+## 4. 메뉴 · 증상 태그 (필수, 기준 데이터)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/menus/` | 메뉴 목록 (마카롱, 식빵, 쿠키…) | - | `[{ menuId, name, imageUrl }]` | ❌ |
+| GET | `/menus/{menuId}/symptoms/` | 메뉴별 실패 증상 태그 | - | `[{ symptomId, name: "피에 없음", description }]` | ❌ |
+
+> 메뉴·증상은 팀이 구축한 시드 데이터(유정 담당). 관리자용 CRUD는 범위 밖(가정).
+
+## 5. 베이킹 페이지(시리즈) (필수)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/pages/` | 페이지 생성 | `{ menuId, title: "나의 마카롱 도전기", coverImageUrl? }` | 201 `{ pageId, ... }` | ✅ |
+| GET | `/pages/{pageId}/` | 페이지 상세 + 버전 목록 (남이 보면 공개 버전만) | - | `PageDetail` (아래 예시) | ⭕ |
+| PATCH | `/pages/{pageId}/` | 페이지 수정 | `{ title?, coverImageUrl? }` | 수정된 페이지 | ✅ 본인 |
+| DELETE | `/pages/{pageId}/` | 페이지 삭제 (소속 버전 전체 삭제) | - | 204 | ✅ 본인 |
+| GET | `/users/me/pages/` | 내 페이지 목록 (비공개 포함) | `?page&size` | `{ items: [PageSummary] }` | ✅ |
+
+```json
+// PageDetail
+{
+  "pageId": 12, "title": "나의 마카롱 도전기",
+  "menu": { "menuId": 1, "name": "마카롱" },
+  "author": { "userId": 3, "nickname": "도연", "profileImageUrl": "..." },
+  "coverImageUrl": "...",
+  "forkedFrom": { "versionId": 88, "authorNickname": "유정" },   // 포크 아니면 null
+  "overcomeBadge": true,               // 별 5개 버전이 있으면 서버가 자동으로 true
+  "versions": [
+    { "versionId": 101, "versionNo": 1, "isPublic": true, "thumbnailUrl": "...", "rating": 2, "createdAt": "..." },
+    { "versionId": 102, "versionNo": 2, "isPublic": false, "thumbnailUrl": "...", "rating": 5, "createdAt": "..." }
+  ],
+  "comparison": { ... }               // 저장된 비교 분석(8-2 형식). 없거나 남에게 비공개면 null
+}
+```
+
+## 6. 버전 게시글 (필수)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/pages/{pageId}/versions/` | 버전 작성 (versionNo 자동 증가) | `VersionRequest` | 201 `{ versionId, versionNo }` | ✅ 본인 |
+| GET | `/versions/{versionId}/` | 버전 상세 (저장된 AI 분석 포함) | - | `VersionDetail` | ⭕ (비공개는 본인만) |
+| PUT | `/versions/{versionId}/` | 버전 수정. 분석 입력값이 바뀌면 `analysisStale=true` → 재분석 가능 | `VersionRequest` | 수정된 버전 | ✅ 본인 |
+| PATCH | `/versions/{versionId}/visibility/` | 공개/비공개 전환 (재분석 영향 없음) | `{ isPublic: true }` | `{ isPublic }` | ✅ 본인 |
+| DELETE | `/versions/{versionId}/` | 버전 삭제 | - | 204 | ✅ 본인 |
+| POST | `/images/` | 사진 업로드 (게시글 작성 전 먼저 업로드) | multipart `images[]` (최대 5장) | `[{ imageId, url }]` | ✅ |
+
+```json
+// VersionRequest
+{
+  "ingredients": [ { "name": "아몬드가루", "amount": 100, "unit": "g" }, { "name": "흰자", "amount": 70, "unit": "g" } ],
+  "steps": [ "머랭을 단단하게 올린다", "마카로나주 40회", "건조 30분" ],
+  "bake": { "ovenTemp": 150, "bakeMinutes": 14, "restMinutes": 30, "restType": "건조" },
+  "environment": { "temperature": 21.5, "humidity": 65, "source": "KMA" },   // 날씨 API로 채운 뒤 수정하면 source="USER"
+  "goal": "쫀득한 꼬끄, 매끈한 윗면, 피에 있음",
+  "symptomIds": [3, 5],                       // 필수, 1개 이상
+  "symptomText": "피에가 안 생기고 속이 비었음", // 필수
+  "additionalInfo": null,                   // 되묻기 답변이 붙는 '추가 정보' (직접 수정도 가능)
+  "rating": 2,                              // 사용자 자기평가 별점 1~5, 선택(null 가능)
+  "imageIds": [501, 502],                   // 최대 5장 (AI 분석에는 앞 3장까지만 사용)
+  "isPublic": true
+}
+```
+
+```json
+// VersionDetail (VersionRequest 필드 + 아래)
+{
+  "versionId": 101, "pageId": 12, "versionNo": 1,
+  "author": { "userId": 3, "nickname": "도연" },
+  "symptoms": [ { "symptomId": 3, "name": "피에 없음" } ],
+  "images": [ { "imageId": 501, "url": "..." } ],
+  "likeCount": 12, "commentCount": 4, "isLiked": false,
+  "analysis": { ... } ,        // 저장된 AI 분석 결과(8-1 형식), 없으면 null. 되묻기는 저장 안 하므로 여기 안 나옴
+  "analysisStale": false,      // 분석 이후 분석 입력값이 수정됐으면 true → '재분석' 버튼 노출
+  "createdAt": "...", "updatedAt": "..."
+}
+```
+
+## 7. 날씨 자동 입력 (필수)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/weather/current/?lat=37.50&lon=127.04` | 현재 기온·습도 (기상청 초단기실황, 서버가 위경도→격자 변환 후 호출) | query | `{ temperature: 21.5, humidity: 65, baseTime: "2026-12-11T10:00+09:00", source: "KMA" }` | ✅ |
+
+> 프론트가 브라우저 위치 권한으로 위경도를 받아 호출. 거부 시 기본 지역(서울) 사용(가정). 기상청 키는 서버에만 보관.
+
+## 8. AI 분석 (필수: 버전 분석 / 2순위: 비교 분석)
+
+AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변수(`ANALYSIS_MODEL`, 기본 `gpt-4o-mini`)로 정하며, 둘 다 LLM 1회 호출로 끝나요(tool calling 없음).
+
+### 8-1. 버전 분석 (해당 버전만)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/versions/{versionId}/analysis/` | 분석 요청 버튼. **그 버전만** 분석(이전 버전 안 봄). 분석이 없거나 `analysisStale=true`일 때만 실행 | - | 201 `{ type: "result", ... }` (저장) **또는** 200 `{ type: "question", questions }` (저장 안 함) | ✅ 본인 |
+| POST | `/versions/{versionId}/analysis/answers/` | 되묻기 답변. 답변을 글의 `additionalInfo`에 붙이고(글 수정 취급) 바로 재분석 | `{ answers: ["뿔이 꼿꼿이 섬", "바닥 안 쳤음"] }` | 201 `{ type: "result", ... }` (항상 결과, 저장) | ✅ 본인 |
+| GET | `/versions/{versionId}/analysis/` | 저장된 분석 조회 | - | `AnalysisResult` (없으면 404) | ⭕ (비공개 글은 본인만) |
+
+- 입력: 레시피·굽기·환경·목표·증상·추가 정보 + **오븐 성향 메모**(실제 온도로 환산) + 사진(최대 3장) + 지식자료 RAG. 서버가 자동으로 모음
+- 증상 태그나 서술이 비어 있으면 **400 `SYMPTOM_REQUIRED`**
+- 글 내용 해시(`contentHash`)가 저장된 분석과 같으면 **409 `ANALYSIS_ALREADY_EXISTS`** + 기존 결과 반환 (재생성 X)
+- 되묻기는 **연속 1회까지**. 답변 후에는 근거가 부족해도 `isGuess: true`로 결과를 냄. 질문은 최대 3개
+- LLM 호출 실패(1회 재시도 후) **502 `LLM_ERROR`**, 저장 안 함 → 다시 요청 가능
+
+```json
+// AnalysisResult (type=result, 저장·고정 표시. 화면에는 cause 1줄 + improvements 1~2줄 = 최대 3줄)
+{
+  "analysisId": 900, "versionId": 101, "type": "result",
+  "cause": "습도 65%에서 건조 30분이 짧아 표면 막이 안 생겨 피에가 형성되지 않음",
+  "improvements": [
+    "건조 시간을 30분 → 45~60분으로 늘리기",
+    "오븐 실제 온도가 160℃이므로 표기 온도를 150 → 140℃로 낮추기"
+  ],
+  "isGuess": false,                                   // 근거 부족 상태에서 낸 추정이면 true → '추정' 표시
+  "sources": [ { "id": "S1", "title": "증상 시드 - 마카롱 피에 없음" }, { "id": "N2", "title": "NCS 제과 - 머랭" } ],
+  "recommendations": [                                 // 같은 실패를 극복한 공개 글 상위 3개 (LLM 미사용, 11장 검색 로직)
+    { "versionId": 230, "pageId": 41, "authorNickname": "빵순", "menuName": "마카롱", "similarity": 0.86 }
+  ],
+  "model": "gpt-4o-mini", "promptVersion": "analysis_v1", "createdAt": "..."
+}
+// 되묻기 (type=question, 저장 안 함 → 분석 카드 자리에 질문 + 입력칸 표시)
+{
+  "type": "question",
+  "questions": [ "머랭을 어느 정도까지 올렸나요? (뿔이 휘는 정도/꼿꼿이 서는 정도)", "팬닝 후 바닥을 쳐서 기포를 뺐나요?" ]
+}
+```
+
+### 8-2. 비교 분석 (시리즈의 모든 버전)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/pages/{pageId}/comparison/` | 비교 분석 버튼. 시리즈의 **모든 버전**(비공개 포함)의 변화표를 서버가 계산해 분석, 저장 | `{ isPublic?: true }` | 201 `Comparison` | ✅ 본인 |
+| GET | `/pages/{pageId}/comparison/` | 저장된 비교 분석 조회 (남에게는 `isPublic=true`일 때만) | - | `Comparison` (없으면 404) | ⭕ |
+| PATCH | `/pages/{pageId}/comparison/visibility/` | 비교 결과 공개 여부 변경 | `{ isPublic }` | `{ isPublic }` | ✅ 본인 |
+
+- 버전이 2개 미만이면 **400 `NOT_ENOUGH_VERSIONS`**
+- 비공개 버전이 하나라도 섞여 있으면 `isPublic` **필수**(없으면 400 `VISIBILITY_REQUIRED` → FE가 "비교 결과 공개할까요?" 선택창 표시). 전부 공개 버전이면 생략 시 공개
+- 저장된 결과 이후 **새 버전이 추가되지 않았으면** **409 `COMPARISON_UP_TO_DATE`** + 기존 결과. 새 버전이 생기면(`버전 수 > coveredVersionCount`) 재비교 가능
+- 변화표 입력값: 재료 g, 오븐 실제 온도, 시간, 휴지/건조, 기온·습도, 증상 태그, **별점**
+
+```json
+// Comparison
+{
+  "comparisonId": 77, "pageId": 12,
+  "versionIds": [101, 102, 103], "coveredVersionCount": 3,
+  "canRecompare": false,                         // 새 버전이 추가돼 재비교 가능하면 true
+  "effectiveChanges": [ "ver1→ver2 건조 30→50분: '피에 없음' 해소, 별점 2→4" ],
+  "ineffectiveChanges": [ "ver2→ver3 아몬드가루 100→110g: 변화 없음" ],
+  "nextSuggestion": [ "오븐 온도 150→145℃로 윗면 갈변 줄이기" ],
+  "isPublic": true, "model": "gpt-4o-mini", "createdAt": "..."
+}
+```
+
+## 9. 버전 비교 화면 (2순위)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/pages/{pageId}/compare/?versionIds=101,102,103` | 선택 버전들을 나란히 비교 (바뀐 필드 목록 포함, 별점 그래프용 데이터). AI 호출 없음 | query | `{ versions: [VersionDetail 요약], diffFields: ["bake.restMinutes", "environment.humidity"], ratings: [{ versionNo: 1, rating: 2 }, { versionNo: 2, rating: null }] }` | ⭕ |
+
+> 비공개 버전은 본인만 포함. diff 하이라이트 계산은 서버가 해서 내려줌(가정, 프론트에서 해도 됨).
+
+## 10. 피드 · 하트 · 댓글 (필수)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/feed/?type=all&menuId=1&sort=latest` | 공개 피드. `type=all\|following`, `sort=latest\|popular`, `menuId` 선택 | query + `page,size` | `{ items: [FeedItem] }` | ⭕ (following은 ✅) |
+| POST | `/versions/{versionId}/likes/` | 하트 | - | `{ isLiked: true, likeCount }` | ✅ |
+| DELETE | `/versions/{versionId}/likes/` | 하트 취소 | - | `{ isLiked: false, likeCount }` | ✅ |
+| GET | `/versions/{versionId}/comments/` | 댓글 목록 | `?page&size` | `{ items: [{ commentId, author, content, createdAt, isMine }] }` | ⭕ |
+| POST | `/versions/{versionId}/comments/` | 댓글 작성 | `{ content }` | 201 Comment | ✅ |
+| PATCH | `/comments/{commentId}/` | 댓글 수정 | `{ content }` | Comment | ✅ 본인 |
+| DELETE | `/comments/{commentId}/` | 댓글 삭제 | - | 204 | ✅ 본인 |
+
+```json
+// FeedItem (피드 단위 = 공개된 버전 게시글)
+{ "versionId": 102, "pageId": 12, "versionNo": 2, "menuName": "마카롱",
+  "author": { "userId": 3, "nickname": "도연", "profileImageUrl": "..." },
+  "thumbnailUrl": "...", "symptoms": ["피에 없음"], "rating": 4,
+  "likeCount": 12, "commentCount": 4, "isLiked": false, "overcomeBadge": true, "createdAt": "..." }
+```
+
+## 11. "나도 같은 실패" 검색 (3순위, RAG)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/search/similar-failures?menuId=1&symptomIds=3,5&q=속이 빔&overcomeOnly=true` | 메뉴+증상 태그 필터 후 서술 텍스트 임베딩 유사도로 정렬. `overcomeOnly`면 극복 배지 페이지만 | query + `page,size` | `{ items: [{ versionId, pageId, menuName, author, symptoms, similarity: 0.87, overcomeBadge, solvedInVersionId }] }` | ⭕ |
+| POST | `/versions/{versionId}/similar/` | 내 글과 비슷한 실패 찾기 (내 글 내용으로 검색) | - | 위와 동일 | ✅ |
+
+> 임베딩은 `text-embedding-3-small`(지식자료 Chroma와 같은 모델)로 버전 작성/수정 시 서버가 생성해 벡터DB에 저장(공개 버전만 검색 대상). 버전 분석 결과의 `recommendations`도 이 로직을 재사용.
+
+## 12. 레시피 포크 (3순위)
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/versions/{versionId}/fork/` | 남의 공개 버전 레시피를 가져와 내 새 페이지 + ver1 초안 생성 (재료·단계·굽기만 복사, 증상·사진·별점·분석은 복사 X) | `{ title?: "유정님 마카롱 따라하기" }` | 201 `{ pageId, versionId, forkedFrom: { versionId, authorNickname } }` | ✅ |
+| GET | `/versions/{versionId}/forks/` | 이 레시피를 포크한 페이지 목록 | `?page&size` | `{ items: [PageSummary], total }` | ⭕ |
+
+> 원본이 삭제/비공개되어도 출처 표시는 닉네임 텍스트로 유지(가정).
+
+## 13. 극복 완료 배지 (3순위)
+
+별도 API 없음. 시리즈에 **별점 5개인 버전이 하나라도 있으면** 서버가 `overcomeBadge=true`로 자동 표시하고, 별점을 내리거나 그 버전을 지우면 자동으로 해제해요. `PageDetail`, `PageSummary`, `FeedItem`, 검색 결과의 `overcomeBadge` 필드로 내려가요.
+
+## 14. 베이킹 챗봇 (2순위)
+
+내 기록(공개·비공개 전부) + 지식자료(NCS, BCcampus 재료 교재, 증상 시드) + 오븐 성향 메모만 참고하고, **남의 글은 보지 않아요.** 서버 도구 조회는 모두 `author = 로그인 사용자`로 고정돼요.
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| POST | `/chat/sessions/` | 새 대화 시작. 내 버전 화면에서 열면 `versionId`를 보내 "굽는 중" 모드(그 글 정보 자동 포함, 3문장 이내 답변) | `{ versionId?: 101 }` | 201 `{ sessionId, versionId, createdAt }` | ✅ (남의 versionId면 403) |
+| GET | `/chat/sessions/` | 내 대화 목록 | `?page&size` | `{ items: [{ sessionId, title, versionId, lastMessageAt }] }` | ✅ |
+| GET | `/chat/sessions/{sessionId}/messages/` | 대화 기록 | `?page&size` | `{ items: [{ messageId, role: "user"\|"assistant", content, sources, createdAt }] }` | ✅ 본인 |
+| POST | `/chat/sessions/{sessionId}/messages/` | 메시지 전송 → **SSE 스트림** 응답 | `{ content: "지금 윗면이 갈라지는데 온도 낮출까?" }` | `text/event-stream` (아래) | ✅ 본인 |
+| DELETE | `/chat/sessions/{sessionId}/` | 대화 삭제 | - | 204 | ✅ 본인 |
+
+```
+// SSE 응답 형식
+event: delta
+data: {"text": "지금 바로 "}
+
+event: delta
+data: {"text": "온도를 10℃ 낮추세요. ..."}
+
+event: meta
+data: {"messageId": 5012, "sources": [{"id": "N3", "title": "NCS 제과 - 머랭"}], "usedTools": ["search_baking_knowledge"]}
+
+event: done
+data: {}
+
+// 실패 시
+event: error
+data: {"code": "LLM_ERROR", "message": "..."}
+```
+
+- 1일 메시지 제한 초과 시 **429 `CHAT_LIMIT_EXCEEDED`** (제한 수치 미정, 제안 30)
+- 사진 첨부는 미정이라 요청에 넣지 않음(추가 시 `imageId` 1장, detail low)
+
+---
+
+## 미정 규칙 (가정으로 작성함, 확정 필요)
+1. **댓글:** 대댓글 없이 1단계 댓글만
+2. **알림:** 이번 범위에서 제외 (팔로우·하트·댓글 알림 API 없음)
+3. **피드 단위:** 페이지가 아니라 공개된 *버전 글* 하나하나가 피드에 뜸
+4. **비공개 버전 포함 페이지:** 남에게는 공개 버전만 보이고, 공개 버전이 0개면 페이지 자체가 안 보임
+5. **사진:** 버전당 최대 5장(AI 분석엔 3장까지), 서버 로컬/S3 저장 위치 미정
+6. **챗봇:** 1일 메시지 제한 수치, 사진 첨부 여부 (AI 설계안 미정 항목)
+7. **로그인:** 이메일+비밀번호만 (소셜 로그인 없음)
+
+---
+
+## 변경 이력
+- **v0.3 (12/11)** 기획서와 경로 통일: 인증 `/auth/...` → `/accounts/...`(재발급은 `/accounts/token/refresh/`), 모든 경로 끝에 `/`
+- **v0.2 (12/11)** AI 설계안 회의 결정 반영
+  - 버전 분석 응답을 `type: result`(저장) / `type: question`(되묻기, 저장 안 함)으로 분리, 되묻기 답변 API `POST /versions/{id}/analysis/answers` 추가
+  - 분석 결과 형식 변경: `causes`·`goalScore`·`imageFindings` 삭제 → `cause`(1줄), `improvements`(최대 2줄), `isGuess`, `sources`, `recommendations`
+  - 비교 분석을 `/versions/{id}/comparison/`(두 버전) → `/pages/{id}/comparison/`(모든 버전)으로 이동, 새 버전 추가 시 재비교, 비공개 섞이면 공개 여부 선택
+  - AI 목표 달성도(`goalScore`) 삭제 → 사용자 별점 `rating`(1~5, 선택). 비교 화면 `goalScores` → `ratings`
+  - 극복 배지: 선언 API(`POST/DELETE /pages/{id}/overcome`) 삭제 → 별 5개 버전이 있으면 자동 부여
+  - 베이킹 챗봇 API 추가(14장, SSE 스트리밍)
+  - `VersionRequest`에 `additionalInfo`, `rating` 추가 / 스택 Django + Vue로 명시
+- **v0.1 (12/11)** 최초 작성
