@@ -1,0 +1,230 @@
+{
+  "date": "2026-12-13",
+  "mode": "built-in image_gen",
+  "assets": [
+    {
+      "file": "cookie/welcome.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Asset type: OVENOTE Cookie transparent PNG. The input image is the authoritative exact Cookie character design. Keep this identical character: ROUND scalloped golden cookie, angular chocolate chunks, chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with one side ribbon on viewer LEFT and open-book emblem, circular cream hands, tiny separate oval feet. Keep its exact colors, proportions and brown outline style. Change only pose and props to: Standing, open friendly eyes, happy open mouth; raise the hand at viewer RIGHT in a greeting wave, other hand resting at side. Three tiny yellow greeting rays above the raised hand. NO notebook or other object. Remove locked notebook and original sparkles unless specifically requested. NEVER use pear-shaped dough body, round chocolate spots, upright chef hat, shoulder straps, large full-body apron, apron ruffles, two ribbons or an alternate character design. One isolated full-body mascot centered on a square transparent canvas with modest padding. Genuine transparent background, opaque character/white details, no ground shadow, no text, no labels, no additional characters.",
+      "sha256": "9fd4d5c5b73877ffd0aa694314044e507e8c9f7f90c9e468b44fd8247d2b5e23"
+    },
+    {
+      "file": "cookie/first-record.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Correct OVENOTE Cookie mascot to match IMAGE 1 identity EXACTLY. IMAGE 1 is the authoritative character design (cookie holding locked notebook). IMAGE 2 is an edit target whose character design drifted. Replace its character identity with the same round scalloped cookie, angular chocolate chunks, tilted chef hat toward viewer left, slim waist-only yellow gingham apron with ONE tied ribbon on viewer left and same open-book emblem, tiny separate oval feet and circular cream hands from IMAGE 1. Do not use dough/pear body shape, circular chocolate spots, upright chef hat, apron shoulder straps, full body apron or two side ribbons from IMAGE 2. Desired pose: Standing with open eyes and small w-shaped mouth, holding an open cream notebook and yellow pencil. Notebook lower-right page must have a small chef-hat emblem. No greeting rays. Keep IMAGE 1 exact line weight, warm golden palette and proportions; change only pose and requested props. Single full body character centered on transparent square canvas, modest padding. Transparent background, no ground shadow, no titles, no labels. Character and white areas opaque.",
+      "sha256": "55d221ee7d11435d312301363429bb23df90df0a6f14069c1bda7875eac77033"
+    },
+    {
+      "file": "cookie/writing.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Asset type: OVENOTE Cookie transparent PNG. The input image is the authoritative exact Cookie character design. Keep this identical character: ROUND scalloped golden cookie, angular chocolate chunks, chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with one side ribbon on viewer LEFT and open-book emblem, circular cream hands, tiny separate oval feet. Keep its exact colors, proportions and brown outline style. Change only pose and props to: SITTING with two small feet extended forward beside an OPEN notebook lying horizontally across the lap, pencil in viewer LEFT hand poised on a page, viewer RIGHT hand touching cheek in thought, simple open eyes and small w-shaped mouth, one golden question mark above at right. Remove locked notebook and original sparkles unless specifically requested. NEVER use pear-shaped dough body, round chocolate spots, upright chef hat, shoulder straps, large full-body apron, apron ruffles, two ribbons or an alternate character design. One isolated full-body mascot centered on a square transparent canvas with modest padding. Genuine transparent background, opaque character/white details, no ground shadow, no text, no labels, no additional characters.",
+      "sha256": "63d1e3ae77617a9bb6a1cdb5085552ed53fe88281940c4c0b126baef60e57ea2"
+    },
+    {
+      "file": "cookie/saved.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE individual transparent character PNG. The FOUR user-uploaded reference sheets are (1) Cookie basic, (2) Cookie additional, (3) Mongsil basic, (4) Mongsil additional. Edit target: sheet 1, cookie only. Extract ONLY the pose at top row fourth column, 저장 완료, smiling closed eyes holding a yellow notebook with checkmark. Identity: Cookie: golden round chocolate-chip cookie mascot, cream chef hat with yellow band, yellow-and-white gingham apron with small book emblem, dark brown contours, small cream hands/feet and orange cheeks. Preserve the exact selected character's design, pose, expression, proportions, colors, original warm hand-drawn linework, outfit and all associated props and small floating symbolic accents from this cell. One isolated full-body character centered on a square canvas, modest consistent transparent padding, feet and props fully visible. Remove the cream sheet background, oval ground/drop shadows, sheet title, cell captions, logo, and all other characters. Retain opaque character body, white hat, notebook pages, props and highlights. Genuine transparent alpha background. Do not reinterpret the pose or add objects. No checkerboard, no scene, no watermark. No text except existing tiny notebook cover wording if part of the character.",
+      "sha256": "dabf466706245b08e183397c5a379809b64026150c73304aac77bda48693acfd"
+    },
+    {
+      "file": "cookie/analyzing.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Asset type: OVENOTE Cookie transparent PNG. The input image is the authoritative exact Cookie character design. Keep this identical character: ROUND scalloped golden cookie, angular chocolate chunks, chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with one side ribbon on viewer LEFT and open-book emblem, circular cream hands, tiny separate oval feet. Keep its exact colors, proportions and brown outline style. Change only pose and props to: Standing with focused angled eyebrows, open eyes and small w-shaped mouth; magnifying glass held in viewer LEFT hand at lower face height, rectangular cream paper held in viewer RIGHT hand, no other props or decorations. Remove locked notebook and original sparkles unless specifically requested. NEVER use pear-shaped dough body, round chocolate spots, upright chef hat, shoulder straps, large full-body apron, apron ruffles, two ribbons or an alternate character design. One isolated full-body mascot centered on a square transparent canvas with modest padding. Genuine transparent background, opaque character/white details, no ground shadow, no text, no labels, no additional characters.",
+      "sha256": "00f158c2d922d212f94925a50abe84a06187aee50ecf2f1da29d2fd320d5c1c4"
+    },
+    {
+      "file": "cookie/analysis-complete.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Asset type: OVENOTE Cookie transparent PNG. The input image is the authoritative exact Cookie character design. Keep this identical character: ROUND scalloped golden cookie, angular chocolate chunks, chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with one side ribbon on viewer LEFT and open-book emblem, circular cream hands, tiny separate oval feet. Keep its exact colors, proportions and brown outline style. Change only pose and props to: Standing with open happy eyes and open smiling mouth, one cream hand resting on waist at viewer LEFT, other hand at viewer RIGHT holding upright a small cream card with yellow lightbulb icon, one gold sparkle above at right. Remove locked notebook and original sparkles unless specifically requested. NEVER use pear-shaped dough body, round chocolate spots, upright chef hat, shoulder straps, large full-body apron, apron ruffles, two ribbons or an alternate character design. One isolated full-body mascot centered on a square transparent canvas with modest padding. Genuine transparent background, opaque character/white details, no ground shadow, no text, no labels, no additional characters.",
+      "sha256": "1ab05706e845dadb92352887456fb7df1cab4200a99e4efe7b062c63a7b7c0ce"
+    },
+    {
+      "file": "cookie/retry.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Cookie is a ROUND scalloped golden cookie with ANGULAR chocolate chunks, a chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with ONE side ribbon on viewer LEFT and open-book emblem, small cream hands and tiny separate oval feet. No pear-shaped body, round spots, upright hat, apron straps or ruffles. Change only the pose and associated props to: determined eyebrows and small w smile, holding a cream mixing bowl with yellow gingham stripe in viewer-left hand, whisk mixing batter with viewer-right hand, one tiny cream flour puff near face, two brown motion strokes beside bowl. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "870ac67f74df36cd3d32fc0fb3ff6c8ec8978b7327591ed7197873f2e6503275"
+    },
+    {
+      "file": "cookie/error.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE individual transparent character PNG. The FOUR user-uploaded reference sheets are (1) Cookie basic, (2) Cookie additional, (3) Mongsil basic, (4) Mongsil additional. Edit target: sheet 1, cookie only. Extract ONLY the pose at bottom row fourth column, 오류 안내, worried face, holding retry circular-arrow card with warning triangle. Identity: Cookie: golden round chocolate-chip cookie mascot, cream chef hat with yellow band, yellow-and-white gingham apron with small book emblem, dark brown contours, small cream hands/feet and orange cheeks. Preserve the exact selected character's design, pose, expression, proportions, colors, original warm hand-drawn linework, outfit and all associated props and small floating symbolic accents from this cell. One isolated full-body character centered on a square canvas, modest consistent transparent padding, feet and props fully visible. Remove the cream sheet background, oval ground/drop shadows, sheet title, cell captions, logo, and all other characters. Retain opaque character body, white hat, notebook pages, props and highlights. Genuine transparent alpha background. Do not reinterpret the pose or add objects. No checkerboard, no scene, no watermark. No text except existing tiny notebook cover wording if part of the character.",
+      "sha256": "e16db8dcdf70335f41e6d4bcfcd582ee7174d7ebe62f3e2e24eb975541142321"
+    },
+    {
+      "file": "cookie/talking.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Cookie is a ROUND scalloped golden cookie with ANGULAR chocolate chunks, a chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with ONE side ribbon on viewer LEFT and open-book emblem, small cream hands and tiny separate oval feet. No pear-shaped body, round spots, upright hat, apron straps or ruffles. Change only the pose and associated props to: open eyes and happy open mouth, viewer-right hand raised next to cheek in conversation, other hand lowered, one cream speech bubble containing exactly three brown dots at upper right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "a9265b5b998c68520eb3fef8e75c69a629a843ae58fe2cfcd53c63a29e3d0338"
+    },
+    {
+      "file": "cookie/baking-complete.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Correct OVENOTE Cookie mascot to match IMAGE 1 identity EXACTLY. IMAGE 1 is the authoritative character design (cookie holding locked notebook). IMAGE 2 is an edit target whose character design drifted. Replace its character identity with the same round scalloped cookie, angular chocolate chunks, tilted chef hat toward viewer left, slim waist-only yellow gingham apron with ONE tied ribbon on viewer left and same open-book emblem, tiny separate oval feet and circular cream hands from IMAGE 1. Do not use dough/pear body shape, circular chocolate spots, upright chef hat, apron shoulder straps, full body apron or two side ribbons from IMAGE 2. Desired pose: Standing with closed happy eyes and open laughing mouth, holding a tray with two star-shaped cookies. Two gold sparkles above at right. Keep IMAGE 1 exact line weight, warm golden palette and proportions; change only pose and requested props. Single full body character centered on transparent square canvas, modest padding. Transparent background, no ground shadow, no titles, no labels. Character and white areas opaque.",
+      "sha256": "de3d5939338a217d2fd4c4010b6adb264a9e7d7ab382849e1a3e62752b812cf7"
+    },
+    {
+      "file": "cookie/compare-records.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Cookie is a ROUND scalloped golden cookie with ANGULAR chocolate chunks, a chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with ONE side ribbon on viewer LEFT and open-book emblem, small cream hands and tiny separate oval feet. No pear-shaped body, round spots, upright hat, apron straps or ruffles. Change only the pose and associated props to: open eyes and small w-shaped smile, holding TWO separate simple rectangular cream recipe cards: viewer-left card shows one cookie and two short brown lines, viewer-right shows two cookies and two short brown lines, no other accents. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "6f28032e179ee5961851db27bb05b9d03982b795dfb5e46e8539533efae19384"
+    },
+    {
+      "file": "cookie/environment-check.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Correct OVENOTE Cookie mascot to match IMAGE 1 identity EXACTLY. IMAGE 1 is the authoritative character design (cookie holding locked notebook). IMAGE 2 is an edit target whose character design drifted. Replace its character identity with the same round scalloped cookie, angular chocolate chunks, tilted chef hat toward viewer left, slim waist-only yellow gingham apron with ONE tied ribbon on viewer left and same open-book emblem, tiny separate oval feet and circular cream hands from IMAGE 1. Do not use dough/pear body shape, circular chocolate spots, upright chef hat, apron shoulder straps, full body apron or two side ribbons from IMAGE 2. Desired pose: Standing with neutral friendly open eyes and a small w-shaped mouth, holding a thermometer on viewer left and small CLOSED ochre spiral notebook with cream chef-hat emblem on viewer right. Small gold rays next to thermometer. No environmental checklist, no green/blue icons, no furrowed eyebrows, no sparkles. Keep IMAGE 1 exact line weight, warm golden palette and proportions; change only pose and requested props. Single full body character centered on transparent square canvas, modest padding. Transparent background, no ground shadow, no titles, no labels. Character and white areas opaque.",
+      "sha256": "640d2577d0d40d2240829ced446d4d0df7888336175bba9123a2d8529c8b3bab"
+    },
+    {
+      "file": "cookie/save-recipe.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Cookie is a ROUND scalloped golden cookie with ANGULAR chocolate chunks, a chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with ONE side ribbon on viewer LEFT and open-book emblem, small cream hands and tiny separate oval feet. No pear-shaped body, round spots, upright hat, apron straps or ruffles. Change only the pose and associated props to: open eyes and small w smile, holding a closed ochre spiral recipe notebook with cream chef-hat emblem, viewer-right hand inserting a yellow ribbon bookmark at top. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "dd223da5258587615c2e51aefd10bb2e7dd0a4d5b602c6df44359d88c450316b"
+    },
+    {
+      "file": "cookie/private-record.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE individual transparent character PNG. The FOUR user-uploaded reference sheets are (1) Cookie basic, (2) Cookie additional, (3) Mongsil basic, (4) Mongsil additional. Edit target: sheet 2, cookie only. Extract ONLY the pose at bottom row second column, 비공개 기록, holding closed notebook with padlock icon. Identity: Cookie: golden round chocolate-chip cookie mascot, cream chef hat with yellow band, yellow-and-white gingham apron with small book emblem, dark brown contours, small cream hands/feet and orange cheeks. Preserve the exact selected character's design, pose, expression, proportions, colors, original warm hand-drawn linework, outfit and all associated props and small floating symbolic accents from this cell. One isolated full-body character centered on a square canvas, modest consistent transparent padding, feet and props fully visible. Remove the cream sheet background, oval ground/drop shadows, sheet title, cell captions, logo, and all other characters. Retain opaque character body, white hat, notebook pages, props and highlights. Genuine transparent alpha background. Do not reinterpret the pose or add objects. No checkerboard, no scene, no watermark. No text except existing tiny notebook cover wording if part of the character.",
+      "sha256": "fcd20a4e2426ae432adcd56457da5073f0ceff47352d73ac9df3235594b6d14e"
+    },
+    {
+      "file": "cookie/no-results.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Cookie is a ROUND scalloped golden cookie with ANGULAR chocolate chunks, a chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with ONE side ribbon on viewer LEFT and open-book emblem, small cream hands and tiny separate oval feet. No pear-shaped body, round spots, upright hat, apron straps or ruffles. Change only the pose and associated props to: open eyes, small surprised O mouth, magnifying glass in viewer-left hand and blank horizontal cream result card with subtle corner decorations in viewer-right hand, one gold question mark above right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "688090f30bc195ec2f5a21198d4685a47bbd37fd21e988053cb1c2479ce7cd09"
+    },
+    {
+      "file": "cookie/reassurance.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Cookie is a ROUND scalloped golden cookie with ANGULAR chocolate chunks, a chef hat TILTED toward viewer left, SLIM waist-only yellow-white gingham apron with ONE side ribbon on viewer LEFT and open-book emblem, small cream hands and tiny separate oval feet. No pear-shaped body, round spots, upright hat, apron straps or ruffles. Change only the pose and associated props to: closed happy eyes, open smiling mouth, holding a small scalloped cookie in viewer-left hand, extending viewer-right hand out with open palm, small peach-pink heart above right and gold rays by the held cookie. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "0aaf7d30bb1865576f558ad61e6a79df993d3cb465388789a38c551b75ae71ad"
+    },
+    {
+      "file": "mongsil/welcome.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the top-left character labelled 환영해요 (welcome), keeping its exact design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and small yellow greeting rays. One full body character, waving, centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body and white details must remain opaque.",
+      "sha256": "b9ee9a5c5bded61ab71223c721e52366190da8b133e58572b299dec6247537f8"
+    },
+    {
+      "file": "mongsil/first-record.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at top row, second column, labelled 첫 기록: standing, holding an open blank notebook with a small cookie motif on the lower right page, pencil in the hand on viewer left. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, notebook pages and white details must remain opaque.",
+      "sha256": "1ca3a0ada847ecae1e8cd70ba0b9ebd720b6c782b12a286980ab3f0aff176df4"
+    },
+    {
+      "file": "mongsil/writing.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at top row, third column, labelled 기록 중: leaning over a flat open notebook, writing with pencil in hand on viewer left, small three orange effort rays. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, notebook pages and white details must remain opaque.",
+      "sha256": "2a40a40b31c0935e3ed18c6781dd7993850706387c80297f58fe8d1ea0c32ca5"
+    },
+    {
+      "file": "mongsil/saved.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at top row, fourth column, labelled 저장 완료: happy closed smiling eyes, hugging a yellow notebook with a brown checkmark, small gold sparkle. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, notebook pages and white details must remain opaque.",
+      "sha256": "31d942efb9f996be49d5c2ee948d0c344c8d3ac47c8f3b06da46fb7297c8ec1f"
+    },
+    {
+      "file": "mongsil/analyzing.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at bottom row first column, 분석 중, focused eyebrows, holding magnifying glass in viewer-left hand and paper in other hand. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, props, paper and white details must remain opaque.",
+      "sha256": "153e91fad3d82892a835382865d1fe217d33f4cb8dfa2269645ca16e5ba5e6a3"
+    },
+    {
+      "file": "mongsil/analysis-complete.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at bottom row second column, 분석 완료, open-mouth happy smile, lightbulb idea card and three small gold rays. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, props, paper and white details must remain opaque.",
+      "sha256": "ab2a43ec07ab5ad8318e4c5a7e78955637e44cb05326b6c4406d61fca991d83d"
+    },
+    {
+      "file": "mongsil/retry.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at bottom row third column, 다시 도전, determined eyebrows and small smile, mixing batter in bowl with whisk, small flour cloud and flour on floor. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, props, paper and white details must remain opaque.",
+      "sha256": "a66fc993565459aa4c2320b0d70b58f9d932f0588b53e617ba66e8ffbf0df4a1"
+    },
+    {
+      "file": "mongsil/error.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: background-extraction. Asset type: OVENOTE app transparent mascot PNG. Edit target: supplied Mongsil 4x2 sprite sheet. Extract ONLY the character at bottom row fourth column, 오류 안내, worried face, holding retry circular-arrows card, warning triangle. Keep its exact original design, pose, facial expression, body proportions, buttery cream color, brown outlines, peach cheeks, yellow butter pat and associated props/decorations. One full body character centered on a square transparent canvas with modest transparent padding. Preserve original warm hand-drawn illustration closely. Remove all sheet background, ground/drop shadow, titles, labels, lettering and all seven other characters. No redesign, no new props, no text, no watermark. Genuine transparent alpha background; character's cream body, props, paper and white details must remain opaque.",
+      "sha256": "0cd8df3601b43326495590c406f843f1445fc6160db0fabc0474b1ae6b9e7ea3"
+    },
+    {
+      "file": "mongsil/talking.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: open eyes, small friendly curved smile, viewer-right hand lifted next to cheek, viewer-left hand resting at side, one cream speech bubble with three brown dots at upper right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "d9d40157e551fc344f7379ba58065217aa886cdc15ad98cddaa3a78c868756d9"
+    },
+    {
+      "file": "mongsil/baking-complete.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: closed smiling eyes and happy open mouth, holding a rectangular gray baking tray with TWO yellow star cookies, two gold sparkles at upper right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "0f59ff8e8f0658e776a13b5b24c683dc846ade9e913eff820abbc84a836a9995"
+    },
+    {
+      "file": "mongsil/compare-records.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: open eyes and small smile, holding TWO separate rectangular cream recipe cards: viewer-left card shows one cookie and two short brown lines, viewer-right shows two cookies and two short brown lines. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "a60cc43e4aa928a3a8aa340628f89767833f0250e0ee2d9881a799d4238a41b1"
+    },
+    {
+      "file": "mongsil/environment-check.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: open eyes and small smile, thermometer in viewer-left hand, small cream top-spiral notepad with three short tan lines in viewer-right hand, three short yellow rays above thermometer. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "222a9813fb4bb049e344956600f3480cf5bc70bdd0e038719542c27cc5ea53fe"
+    },
+    {
+      "file": "mongsil/save-recipe.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: open eyes and small smile, holding an upright yellow notebook with a little cloud emblem and the exact tiny word OVENOTE on cover, viewer-left hand inserting a yellow bookmark ribbon at top. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "1306e258821651b4841662fb039e980d5d30d8e244292111d69d48d837f1c92f"
+    },
+    {
+      "file": "mongsil/private-record.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: closed smiling eyes and small curved smile, hugging a yellow closed notebook with small brown padlock emblem, three little gold rays at upper right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "2f1321b7b9fb700ee407f7798cb0428c5e19035f38d389f42ae9abe7be7628d5"
+    },
+    {
+      "file": "mongsil/no-results.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: open eyes and small gentle smile, holding gold magnifying glass in viewer-left hand and horizontal cream result card with only two short tan lines in viewer-right hand, one dark brown question mark at upper right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "a16695d297b3f1ac43cd52ba1b4c815ccd2bf7309737ed650548d760700d4253"
+    },
+    {
+      "file": "mongsil/reassurance.png",
+      "tool": "image_gen.imagegen",
+      "transparent_background": true,
+      "prompt": "Use case: identity-preserve. Create one individual OVENOTE transparent PNG using ONLY the supplied character as the identity reference. Preserve this EXACT character's silhouette, proportions, palette and outline style. Mongsil is a soft plump CREAM dough-shaped blob with a YELLOW BUTTER PAT on top, peach cheeks, thin dark brown contours, short rounded arms, tiny cream feet. NO chef hat, NO clothing or apron, NO chocolate chips, NO cookie body. Change only the pose and associated props to: closed happy eyes and open happy mouth, small scalloped golden cookie in viewer-left hand, viewer-right arm extended out in welcoming gesture, tiny peach-pink heart and gold rays above right. Remove all props and accents from reference unless explicitly requested here. Single full-body character centered, square canvas with modest transparent padding, all props fully visible. Background must be genuinely transparent alpha; character body and all cream/white details opaque. No ground shadow, no title, no caption, no watermark, no additional objects or characters.",
+      "sha256": "4dd5e029f09968b64b03b22d5cb33267e3a24e93ca09356b4341b1ae968c9374"
+    }
+  ]
+}
