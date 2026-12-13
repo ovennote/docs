@@ -291,6 +291,57 @@ data: {"code": "LLM_ERROR", "message": "..."}
 - 1일 메시지 제한 초과 시 **429 `CHAT_LIMIT_EXCEEDED`** (제한 수치 미정, 제안 30)
 - 사진 첨부는 미정이라 요청에 넣지 않음(추가 시 `imageId` 1장, detail low)
 
+## 15. 대시보드 (2순위)
+
+내 데이터만 보여 주므로 **비공개 버전까지 모두** 세요. 목표 달성도는 AI 점수가 아니라 사용자 별점(`rating`)이에요.
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/dashboard/?pageId=12` | 통계 카드 + 페이지별 기록 + 한 페이지의 목표 달성도 그래프·재료 배합 변화표 | query `pageId?` (없으면 가장 최근에 구운 페이지) | 아래 | ✅ |
+
+```json
+{
+  "stats": {
+    "pageCount": 6,            // 베이킹 페이지
+    "versionCount": 24,        // 누적 버전 (비공개 포함)
+    "overcomeCount": 3,        // 극복 완료 = 별 5개 버전이 있는 페이지
+    "versionsThisMonth": 14,   // KST 기준 이번 달에 쓴 버전
+    "versionsLastMonth": 6     // 지난달 → "지난달보다 8번 더 구웠어요"는 프론트가 계산
+  },
+  "pages": [                   // 페이지별 기록, 마지막으로 구운 순
+    { "pageId": 12, "title": "초코칩 쿠키", "menu": { "menuId": 3, "name": "초코칩 쿠키" },
+      "status": "ing", "versionCount": 3, "overcome": false,
+      "lastBakedAt": "2026-12-12T20:10:00+09:00" }   // 버전이 없으면 페이지 생성 시각
+  ],
+  "focus": {                   // 페이지가 하나도 없으면 null
+    "pageId": 12, "title": "초코칩 쿠키", "menu": { "menuId": 3, "name": "초코칩 쿠키" },
+    "goal": "쫀득한 식감",
+    "ratings": [               // 목표 달성도 그래프 (별점 안 준 버전은 null)
+      { "versionId": 101, "versionNo": 1, "rating": 2 },
+      { "versionId": 102, "versionNo": 2, "rating": null },
+      { "versionId": 103, "versionNo": 3, "rating": 4 }
+    ],
+    "ingredientChanges": {     // 버전별 재료 배합 변화
+      "versionNos": [1, 2, 3],
+      "rows": [
+        { "name": "버터", "values": [
+          { "amount": 100, "unit": "g", "delta": null },
+          { "amount": 90, "unit": "g", "delta": -10 },
+          { "amount": 80, "unit": "g", "delta": -10 } ] },
+        { "name": "초코칩", "values": [ null,
+          { "amount": 50, "unit": "g", "delta": null },
+          { "amount": 60, "unit": "g", "delta": 10 } ] }
+      ]
+    }
+  }
+}
+```
+
+- `values`는 `versionNos`와 같은 순서이고, 그 버전에 없는 재료는 `null`
+- 재료는 이름(앞뒤 공백·대소문자 무시)으로 맞추고, 처음 나온 이름·순서로 행을 만들어요. 한 버전에 같은 재료가 두 번 있으면 첫 번째만 써요
+- `delta`는 **바로 앞 버전**과 단위가 같고 둘 다 양이 있을 때만 계산, 아니면 `null`
+- 에러: `400` pageId 형식 오류, `404 PAGE_NOT_FOUND` 없는 페이지 또는 남의 페이지
+
 ---
 
 ## 미정 규칙 (가정으로 작성함, 확정 필요)
@@ -305,6 +356,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.4 (12/13)** 대시보드 API 추가(15장)
 - **v0.3 (12/11)** 기획서와 경로 통일: 인증 `/auth/...` → `/accounts/...`(재발급은 `/accounts/token/refresh/`), 모든 경로 끝에 `/`
 - **v0.2 (12/11)** AI 설계안 회의 결정 반영
   - 버전 분석 응답을 `type: result`(저장) / `type: question`(되묻기, 저장 안 함)으로 분리, 되묻기 답변 API `POST /versions/{id}/analysis/answers` 추가
