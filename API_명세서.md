@@ -58,6 +58,7 @@
 |---|---|---|---|---|---|
 | GET | `/menus/` | 메뉴 목록 (마카롱, 식빵, 쿠키…) | - | `[{ menuId, name, imageUrl }]` | ❌ |
 | GET | `/menus/{menuId}/symptoms/` | 메뉴별 실패 증상 태그 | - | `[{ symptomId, name: "피에 없음", description }]` | ❌ |
+| GET | `/symptoms/` | 모든 메뉴의 증상 태그 (피드 '전체 메뉴'의 증상 필터용. 같은 이름이 여러 메뉴에 있으니 화면에서 이름으로 묶음) | - | `[{ symptomId, menuId, name }]` | ❌ |
 
 > 메뉴·증상은 팀이 구축한 시드 데이터(유정 담당). 관리자용 CRUD는 범위 밖(가정).
 
@@ -225,21 +226,46 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/feed/?type=all&menuId=1&sort=latest` | 공개 피드. `type=all\|following`, `sort=latest\|popular`, `menuId` 선택 | query + `page,size` | `{ items: [FeedItem] }` | ⭕ (following은 ✅) |
-| POST | `/versions/{versionId}/likes/` | 하트 | - | `{ isLiked: true, likeCount }` | ✅ |
-| DELETE | `/versions/{versionId}/likes/` | 하트 취소 | - | `{ isLiked: false, likeCount }` | ✅ |
-| GET | `/versions/{versionId}/comments/` | 댓글 목록 | `?page&size` | `{ items: [{ commentId, author, content, createdAt, isMine }] }` | ⭕ |
-| POST | `/versions/{versionId}/comments/` | 댓글 작성 | `{ content }` | 201 Comment | ✅ |
+| GET | `/feed/?type=all&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고 | query + `page,size` | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
+| POST | `/versions/{versionId}/likes/` | 하트. 이미 눌렀어도 200 | - | `{ isLiked: true, likeCount }` | ✅ |
+| DELETE | `/versions/{versionId}/likes/` | 하트 취소. 안 눌렀어도 200 | - | `{ isLiked: false, likeCount }` | ✅ |
+| GET | `/versions/{versionId}/comments/` | 댓글 목록 (오래된 순) | `?page&size` | `{ items: [Comment], page, size, total }` | ⭕ |
+| POST | `/versions/{versionId}/comments/` | 댓글 작성 (앞뒤 공백 제거 후 1~500자) | `{ content }` | 201 Comment | ✅ |
 | PATCH | `/comments/{commentId}/` | 댓글 수정 | `{ content }` | Comment | ✅ 본인 |
 | DELETE | `/comments/{commentId}/` | 댓글 삭제 | - | 204 | ✅ 본인 |
 
+**피드 쿼리**
+
+| 이름 | 값 | 설명 |
+|---|---|---|
+| `type` | `all`(기본) \| `following` | `following`은 로그인 필요(없으면 401 `AUTH_REQUIRED`). 팔로우 기능(2장) 전까지는 빈 목록 |
+| `sort` | `latest`(기본) \| `popular` | `popular` = 하트 많은 순, 같으면 최신순 |
+| `menuId` | 정수 | 메뉴 칩 필터 |
+| `symptomIds` | `3,5` | 증상 태그 중 **하나라도** 붙은 버전 (최대 30개) |
+| `q` | 50자 이내 | 페이지 제목·메뉴 이름·증상 태그 이름·증상 설명 부분 검색 |
+
 ```json
-// FeedItem (피드 단위 = 공개된 버전 게시글)
-{ "versionId": 102, "pageId": 12, "versionNo": 2, "menuName": "마카롱",
-  "author": { "userId": 3, "nickname": "도연", "profileImageUrl": "..." },
-  "thumbnailUrl": "...", "symptoms": ["피에 없음"], "rating": 4,
-  "likeCount": 12, "commentCount": 4, "isLiked": false, "overcomeBadge": true, "createdAt": "..." }
+// FeedItem (피드 단위 = 공개된 버전 글, 로그인하면 내 글은 빠짐)
+{ "versionId": 102, "pageId": 12, "versionNo": 3, "pageTitle": "조금 덜 달게, 초코칩 쿠키",
+  "menuId": 1, "menuName": "초코칩 쿠키",
+  "author": { "userId": 3, "nickname": "도연", "profileImageUrl": null },
+  "thumbnailUrl": "http://.../media/...jpg", "symptoms": ["너무 퍼짐"],
+  "resultText": "단맛이 더 편안해졌어요",
+  "changes": [{ "field": "ingredient", "label": "설탕", "before": 80, "after": 70, "unit": "g" }],
+  "rating": 4, "likeCount": 12, "commentCount": 4, "isLiked": false, "isBookmarked": false,
+  "overcomeBadge": true, "createdAt": "..." }
+
+// Comment
+{ "commentId": 7, "versionId": 102, "author": { "userId": 5, "nickname": "버터노트", "profileImageUrl": null },
+  "content": "저도 건조 시간 늘려 볼게요", "createdAt": "...", "updatedAt": "...", "isMine": false }
 ```
+
+- `changes`: 같은 페이지의 **바로 앞 공개 버전** 대비 바뀐 값(16장 `RecipeChange`와 같은 형식). 비공개 버전은 건너뛰고, 앞 공개 버전이 없으면 `[]`
+- `isBookmarked`: 북마크가 페이지 단위라 같은 페이지의 다른 버전 카드에도 같이 표시. `overcomeBadge`: 페이지의 공개 버전 중 별 5개가 있으면 true
+- 볼 수 없는 버전(남의 비공개·없음)에 하트·댓글은 404 `VERSION_NOT_FOUND`, 그런 버전의 댓글 수정·삭제는 404 `COMMENT_NOT_FOUND`
+- 남의 댓글 수정·삭제는 403 `NOT_COMMENT_OWNER` (버전 작성자도 남의 댓글은 못 지움)
+- 댓글 작성은 사용자당 20회/분 (429)
+- 버전 상세(6장)의 `likeCount`·`commentCount`·`isLiked`도 실제 값으로 내려감
 
 ## 11. "나도 같은 실패" 검색 (3순위, RAG)
 
@@ -403,6 +429,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.7 (12/14)** 피드·하트·댓글 구현 반영(10장): 피드 쿼리 `symptomIds`·`q` 추가, FeedItem에 `pageTitle`·`menuId`·`resultText`·`changes`·`isBookmarked` 추가, 로그인하면 내 글 제외, 목록 응답에 `page,size,total`, Comment에 `versionId`·`updatedAt`, 에러 코드 정리. 증상 태그 전체 목록 `GET /symptoms/` 추가(4장)
 - **v0.6 (12/14)** 버전 분석 API 구현 반영(8-1): 409 응답에 기존 결과 포함, `ANALYSIS_IN_PROGRESS`, 답변 뒤 재질문은 `isGuess` 결과로, `sources` 형식(`R1`·본문 앞 40자), 요청 제한 10회/분, `LLM_MOCK` 목 모드
 - **v0.5 (12/14)** 레시피북·북마크 API 추가(16장), PageDetail에 `isBookmarked`·`bookmarkCount` 추가
 - **v0.4 (12/13)** 대시보드 API 추가(15장)
