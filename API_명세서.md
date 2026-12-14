@@ -68,6 +68,32 @@
 
 > 메뉴·증상은 팀이 구축한 시드 데이터(유정 담당). 관리자용 CRUD는 범위 밖(가정).
 
+### 4-1. 기본 레시피 (ERD 6. Recipe)
+
+팀 시드 22개 · YouTube 61개 · TheMealDB 106개(오븐 쓰는 것만) = 189개. 서버가 `manage.py load_recipes`로 적재(배포 때 자동). 베이킹 페이지를 시작할 때 '시작할 레시피'로 고르고, 재료·과정·굽기를 ver.1 작성 폼에 채워 씀.
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/recipes/` | 기본 레시피 목록. `menuId`(이 메뉴만), `q`(제목·메뉴 이름·출처 채널명, 50자). 팀 시드 → YouTube → TheMealDB 순 | query + `page,size` | `{ items: [RecipeSummary], page, size, total }` | ❌ |
+| GET | `/recipes/{recipeId}/` | 기본 레시피 상세 | - | `RecipeDetail` / 404 `RECIPE_NOT_FOUND` | ❌ |
+
+```json
+// RecipeSummary
+{ "recipeId": 1, "menuId": 1, "menuName": "마카롱", "title": "기본 마카롱", "servings": "꼬끄 약 20쌍",
+  "ovenTemp": 150, "bakeMinutes": 14, "ingredientCount": 4, "stepCount": 6,
+  "sourceType": "seed", "sourceName": "팀 직접 입력", "imageUrl": "", "verified": false }
+// RecipeDetail = RecipeSummary + 아래 (재료·굽기는 VersionRequest와 같은 모양)
+{ "ingredients": [ { "name": "아몬드가루", "amount": 100, "unit": "g" } ],
+  "steps": ["아몬드가루와 슈가파우더를 함께 2번 체친다"],
+  "bake": { "ovenTemp": 150, "bakeMinutes": 14, "restMinutes": 40, "restType": "건조" },
+  "sourceUrl": "" }
+```
+- `sourceType`: `seed`(팀 직접 입력) · `youtube` · `themealdb`. 화면에 `sourceName`과 `sourceUrl`(영상·원문 링크)로 출처를 꼭 표시(NF07)
+- `menuId`·`menuName`: TheMealDB 레시피는 우리 메뉴와 안 맞으면 `null`
+- `bake`: 굽기 정보가 없는 수집 레시피는 `null`. 값 일부만 `null`일 수도 있음
+- 수집 데이터의 휴지 종류 '냉장'은 '휴지'로, '약간' 같은 양은 `amount: null, unit: "약간"`으로 맞춰 저장 → 그대로 버전 작성에 넣어도 검증 통과
+- '이 레시피로 시작'(페이지에 `baseRecipe` 저장)은 OVENOTE-143에서
+
 ## 5. 베이킹 페이지(시리즈) (필수)
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
@@ -435,6 +461,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.9 (12/14)** 기본 레시피 탐색 API 추가(4-1장): `GET /recipes/`, `GET /recipes/{recipeId}/`
 - **v0.8 (12/14)** 팔로우 구현 반영(2장): 상태 조회 `GET /users/{id}/follow/` 추가, 응답에 `followingCount`, 이미 팔로우 중이면 200, 목록에 `page,size,total`, 에러 코드 정리. 피드 팔로잉 필터 연결
 - **v0.7 (12/14)** 피드·하트·댓글 구현 반영(10장): 피드 쿼리 `symptomIds`·`q` 추가, FeedItem에 `pageTitle`·`menuId`·`resultText`·`changes`·`isBookmarked` 추가, 로그인하면 내 글 제외, 목록 응답에 `page,size,total`, Comment에 `versionId`·`updatedAt`, 에러 코드 정리. 증상 태그 전체 목록 `GET /symptoms/` 추가(4장)
 - **v0.6 (12/14)** 버전 분석 API 구현 반영(8-1): 409 응답에 기존 결과 포함, `ANALYSIS_IN_PROGRESS`, 답변 뒤 재질문은 `isGuess` 결과로, `sources` 형식(`R1`·본문 앞 40자), 요청 제한 10회/분, `LLM_MOCK` 목 모드

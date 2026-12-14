@@ -93,7 +93,7 @@ YouTube 61개 · TheMealDB · 팀 초안 레시피를 한 테이블에 넣고 `s
 | verified | `BooleanField(default=False)` | 시드 초안은 검수 전 false |
 | created_at | `DateTimeField(auto_now_add=True)` | |
 
-> API 명세서에 아직 레시피 API가 없음 → `GET /menus/{menuId}/recipes`, `POST /recipes/{recipeId}/start`(이 레시피로 내 페이지+ver1 초안 생성) 추가 제안.
+> 탐색 API는 API 명세 4-1장 `GET /recipes/?menuId&q`, `GET /recipes/{recipeId}/`로 구현(OVENOTE-37). 수집 데이터의 휴지 종류 '냉장'은 '휴지'로 맞춰 저장. '이 레시피로 시작'(`base_recipe` 저장, `POST /recipes/{recipeId}/start` 제안)은 OVENOTE-143.
 
 ## 7. BakingPage (베이킹 페이지 = 시리즈)
 
