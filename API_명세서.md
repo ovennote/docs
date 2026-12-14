@@ -344,6 +344,47 @@ data: {"code": "LLM_ERROR", "message": "..."}
 
 ---
 
+## 16. 레시피북 · 북마크 (2순위)
+
+나만의 레시피북은 두 탭으로 나뉘어요.
+- **완성 레시피:** 내 페이지 중 별 5개 버전이 있거나(극복 배지) 상태를 `done`으로 바꾼 것. 내 페이지라 비공개 버전까지 셈
+- **북마크:** 내가 저장한 **남의** 페이지. 남에게 안 보이게 된 페이지(공개 버전 0개)는 목록·개수에서 빠지고, 다시 공개되면 돌아옴
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/recipe-book/?tab=completed` | 레시피북 목록. `tab=completed\|bookmarks`(기본 completed) | query + `page,size` | `{ completedCount, bookmarkCount, items: [RecipeBookItem], page, size, total }` | ✅ |
+| POST | `/pages/{pageId}/bookmark/` | 북마크 저장 | - | `{ isBookmarked: true, bookmarkCount }` | ✅ |
+| DELETE | `/pages/{pageId}/bookmark/` | 북마크 취소 | - | `{ isBookmarked: false, bookmarkCount }` | ✅ |
+
+```json
+// RecipeBookItem
+{ "pageId": 12, "title": "바닐라 마카롱",
+  "menu": { "menuId": 1, "name": "마카롱" },
+  "author": { "userId": 3, "nickname": "도연", "profileImageUrl": null },
+  "coverImageUrl": "", "status": "done",
+  "versionCount": 4, "latestVersionNo": 4, "overcomeBadge": true,
+  "highlight": {                       // 버전이 없으면 null
+    "versionId": 102, "versionNo": 4, "rating": 5, "thumbnailUrl": "...",
+    "resultText": "매끈한 꼬끄를 완성했어요.", "createdAt": "...",
+    "changes": [
+      { "field": "restMinutes", "label": "건조", "before": 30, "after": 60, "unit": "분" },
+      { "field": "ingredient", "label": "아몬드 가루", "before": 100, "after": 95, "unit": "g" }
+    ]
+  },
+  "bookmarkedAt": null }               // 북마크 탭에서만 값이 있음
+```
+
+- 정렬: 완성 레시피는 최근에 구운 순, 북마크는 최근에 저장한 순
+- `highlight`(카드 대표 버전): 별 5개를 받은 가장 최근 버전, 없으면 가장 최근 버전. 북마크 탭은 공개 버전 중에서만 고름
+- `changes`: 대표 버전을 **바로 앞(보이는) 버전**과 비교. 순서는 온도(`ovenTemp`) → 굽기 시간(`bakeMinutes`) → 휴지·발효·건조 시간(`restMinutes`) → 재료(`ingredient`). 재료는 이름·단위가 같은데 양이 달라진 것만 넣음. 첫 버전이면 빈 배열
+- `resultText`: 대표 버전의 증상·결과 설명(`symptomText`)
+- 북마크 저장·취소는 두 번 눌러도 에러 없이 지금 상태를 돌려줌(하트와 같은 규칙). `bookmarkCount`는 그 페이지를 저장한 사람 수
+- `PageDetail`(5장)에 `isBookmarked`(로그인 안 했거나 내 페이지면 false), `bookmarkCount` 추가
+- 에러: `400` tab 값 오류 / `400 OWN_PAGE_BOOKMARK` 내 페이지 저장 시도 / `404 PAGE_NOT_FOUND` 없거나 볼 수 없는 페이지
+- 화면의 "AI 분석 이력" 탭은 AI 분석 결과 저장(8장)이 생긴 뒤 추가
+
+---
+
 ## 미정 규칙 (가정으로 작성함, 확정 필요)
 1. **댓글:** 대댓글 없이 1단계 댓글만
 2. **알림:** 이번 범위에서 제외 (팔로우·하트·댓글 알림 API 없음)
@@ -356,6 +397,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.5 (12/14)** 레시피북·북마크 API 추가(16장), PageDetail에 `isBookmarked`·`bookmarkCount` 추가
 - **v0.4 (12/13)** 대시보드 API 추가(15장)
 - **v0.3 (12/11)** 기획서와 경로 통일: 인증 `/auth/...` → `/accounts/...`(재발급은 `/accounts/token/refresh/`), 모든 경로 끝에 `/`
 - **v0.2 (12/11)** AI 설계안 회의 결정 반영
