@@ -92,13 +92,13 @@
 - `menuId`·`menuName`: TheMealDB 레시피는 우리 메뉴와 안 맞으면 `null`
 - `bake`: 굽기 정보가 없는 수집 레시피는 `null`. 값 일부만 `null`일 수도 있음
 - 수집 데이터의 휴지 종류 '냉장'은 '휴지'로, '약간' 같은 양은 `amount: null, unit: "약간"`으로 맞춰 저장 → 그대로 버전 작성에 넣어도 검증 통과
-- '이 레시피로 시작'(페이지에 `baseRecipe` 저장)은 OVENOTE-143에서
+- '이 레시피로 시작': 페이지를 만들 때 `POST /pages/`에 `baseRecipeId`를 함께 보냄(5장, OVENOTE-143). 별도 `/recipes/{id}/start` API는 두지 않음
 
 ## 5. 베이킹 페이지(시리즈) (필수)
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| POST | `/pages/` | 페이지 생성 | `{ menuId, title: "나의 마카롱 도전기", coverImageUrl? }` | 201 `{ pageId, ... }` | ✅ |
+| POST | `/pages/` | 페이지 생성 | `{ menuId, title: "나의 마카롱 도전기", coverImageUrl?, baseRecipeId? }` | 201 `PageDetail` | ✅ |
 | GET | `/pages/{pageId}/` | 페이지 상세 + 버전 목록 (남이 보면 공개 버전만) | - | `PageDetail` (아래 예시) | ⭕ |
 | PATCH | `/pages/{pageId}/` | 페이지 수정 | `{ title?, coverImageUrl? }` | 수정된 페이지 | ✅ 본인 |
 | DELETE | `/pages/{pageId}/` | 페이지 삭제 (소속 버전 전체 삭제) | - | 204 | ✅ 본인 |
@@ -111,6 +111,8 @@
   "menu": { "menuId": 1, "name": "마카롱" },
   "author": { "userId": 3, "nickname": "도연", "profileImageUrl": "..." },
   "coverImageUrl": "...",
+  "baseRecipe": { "recipeId": 7, "title": "우유 마카롱", "sourceType": "youtube",
+                  "sourceName": "한세 HANSE", "sourceUrl": "https://www.youtube.com/watch?v=..." },  // 기본 레시피로 시작 안 했으면 null
   "forkedFrom": { "versionId": 88, "authorNickname": "유정" },   // 포크 아니면 null
   "overcomeBadge": true,               // 별 5개 버전이 있으면 서버가 자동으로 true
   "versions": [
@@ -120,6 +122,9 @@
   "comparison": { ... }               // 저장된 비교 분석(8-2 형식). 없거나 남에게 비공개면 null
 }
 ```
+
+- `baseRecipeId`(선택, OVENOTE-143): '시작할 레시피'. 고른 메뉴의 레시피이거나 메뉴가 없는 레시피(TheMealDB 일부)만 됨 → 아니면 400 `{ baseRecipeId: ["고른 메뉴의 레시피가 아니에요."] }`. 만들 때만 정하고 `PATCH`로는 못 바꿈(`menuId`와 같음). 레시피가 지워지면 `baseRecipe: null`
+- ver.1 재료·과정·굽기 채우기는 화면이 `GET /recipes/{id}/`로 함(서버가 버전을 대신 만들지 않음)
 
 ## 6. 버전 게시글 (필수)
 
@@ -461,6 +466,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.10 (12/14)** 시작할 레시피 저장(5장): `POST /pages/`에 `baseRecipeId`, PageDetail에 `baseRecipe` 추가
 - **v0.9 (12/14)** 기본 레시피 탐색 API 추가(4-1장): `GET /recipes/`, `GET /recipes/{recipeId}/`
 - **v0.8 (12/14)** 팔로우 구현 반영(2장): 상태 조회 `GET /users/{id}/follow/` 추가, 응답에 `followingCount`, 이미 팔로우 중이면 200, 목록에 `page,size,total`, 에러 코드 정리. 피드 팔로잉 필터 연결
 - **v0.7 (12/14)** 피드·하트·댓글 구현 반영(10장): 피드 쿼리 `symptomIds`·`q` 추가, FeedItem에 `pageTitle`·`menuId`·`resultText`·`changes`·`isBookmarked` 추가, 로그인하면 내 글 제외, 목록 응답에 `page,size,total`, Comment에 `versionId`·`updatedAt`, 에러 코드 정리. 증상 태그 전체 목록 `GET /symptoms/` 추가(4장)
