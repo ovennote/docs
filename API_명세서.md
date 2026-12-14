@@ -154,9 +154,15 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 - 입력: 레시피·굽기·환경·목표·증상·추가 정보 + **오븐 성향 메모**(실제 온도로 환산) + 사진(최대 3장) + 지식자료 RAG. 서버가 자동으로 모음
 - 증상 태그나 서술이 비어 있으면 **400 `SYMPTOM_REQUIRED`**
-- 글 내용 해시(`contentHash`)가 저장된 분석과 같으면 **409 `ANALYSIS_ALREADY_EXISTS`** + 기존 결과 반환 (재생성 X)
-- 되묻기는 **연속 1회까지**. 답변 후에는 근거가 부족해도 `isGuess: true`로 결과를 냄. 질문은 최대 3개
-- LLM 호출 실패(1회 재시도 후) **502 `LLM_ERROR`**, 저장 안 함 → 다시 요청 가능
+- 글 내용 해시(`contentHash`: 레시피·굽기·환경·목표·증상·추가 정보·사진 ID)가 저장된 분석과 같으면 **409 `ANALYSIS_ALREADY_EXISTS`** + 기존 결과 반환 (재생성 X). 응답: `{ code, message, analysis: AnalysisResult }`. 공개 여부·별점 변경은 해시에 안 들어감
+- 같은 버전 분석이 이미 진행 중이면 **409 `ANALYSIS_IN_PROGRESS`** (더블클릭 방지)
+- 되묻기는 **연속 1회까지**. 질문은 최대 3개(현재 프롬프트는 1개만 냄). 답변은 추가 정보 끝에 `AI 질문 답변: 답1 / 답2` 한 줄로 붙음
+- 답변 뒤에도 AI가 또 물으면 되묻기를 반복하지 않고 `isGuess: true` 결과로 저장: `cause`는 "기록만으로는 원인을 하나로 좁히기 어려워요.", `improvements`에 다음 기록에 적을 내용(질문)
+- LLM 호출 실패(1회 재시도 후) 또는 답 모양이 틀리면 **502 `LLM_ERROR`**, 저장 안 함 → 다시 요청 가능
+- 분석 요청·답변은 사용자당 **10회/분** 제한(GMS 크레딧 보호)
+- `sources`는 RAG로 찾은 참고자료. `id`는 순번(`R1`…), `title`은 본문 앞 40자
+- `recommendations`는 극복 글 추천 API(OVENOTE-119) 전까지 빈 배열
+- 개발용 목 모드: 서버 환경변수 `LLM_MOCK=result`(항상 결과) / `question`(처음엔 되묻기, 답변 뒤 결과) → GMS를 부르지 않고 `[테스트 응답]` 고정 응답, `model: "mock"`
 
 ```json
 // AnalysisResult (type=result, 저장·고정 표시. 화면에는 cause 1줄 + improvements 1~2줄 = 최대 3줄)
@@ -168,11 +174,11 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
     "오븐 실제 온도가 160℃이므로 표기 온도를 150 → 140℃로 낮추기"
   ],
   "isGuess": false,                                   // 근거 부족 상태에서 낸 추정이면 true → '추정' 표시
-  "sources": [ { "id": "S1", "title": "증상 시드 - 마카롱 피에 없음" }, { "id": "N2", "title": "NCS 제과 - 머랭" } ],
+  "sources": [ { "id": "R1", "title": "마카롱 피에가 생기지 않는 주된 원인은 건조 부족으로…" } ],
   "recommendations": [                                 // 같은 실패를 극복한 공개 글 상위 3개 (LLM 미사용, 11장 검색 로직)
     { "versionId": 230, "pageId": 41, "authorNickname": "빵순", "menuName": "마카롱", "similarity": 0.86 }
   ],
-  "model": "gpt-4o-mini", "promptVersion": "analysis_v1", "createdAt": "..."
+  "model": "gpt-4o-mini", "promptVersion": "analysis-v1", "createdAt": "..."
 }
 // 되묻기 (type=question, 저장 안 함 → 분석 카드 자리에 질문 + 입력칸 표시)
 {
@@ -397,6 +403,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.6 (12/14)** 버전 분석 API 구현 반영(8-1): 409 응답에 기존 결과 포함, `ANALYSIS_IN_PROGRESS`, 답변 뒤 재질문은 `isGuess` 결과로, `sources` 형식(`R1`·본문 앞 40자), 요청 제한 10회/분, `LLM_MOCK` 목 모드
 - **v0.5 (12/14)** 레시피북·북마크 API 추가(16장), PageDetail에 `isBookmarked`·`bookmarkCount` 추가
 - **v0.4 (12/13)** 대시보드 API 추가(15장)
 - **v0.3 (12/11)** 기획서와 경로 통일: 인증 `/auth/...` → `/accounts/...`(재발급은 `/accounts/token/refresh/`), 모든 경로 끝에 `/`
