@@ -38,10 +38,16 @@
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| POST | `/users/{userId}/follow/` | 팔로우 | - | 201 `{ isFollowing: true, followerCount }` | ✅ |
-| DELETE | `/users/{userId}/follow/` | 언팔로우 | - | `{ isFollowing: false, followerCount }` | ✅ |
-| GET | `/users/{userId}/followers/` | 팔로워 목록 | `?page&size` | `{ items: [{ userId, nickname, profileImageUrl, isFollowing }] }` | ⭕ |
-| GET | `/users/{userId}/followings/` | 팔로잉 목록 | `?page&size` | 위와 동일 | ⭕ |
+| GET | `/users/{userId}/follow/` | 팔로우 상태·수 (버튼·프로필 표시용) | - | `{ isFollowing, followerCount, followingCount }` | ⭕ |
+| POST | `/users/{userId}/follow/` | 팔로우. 새로 팔로우하면 201, 이미 팔로우 중이면 200 | - | 위와 동일 (`isFollowing: true`) | ✅ |
+| DELETE | `/users/{userId}/follow/` | 언팔로우. 안 하고 있어도 200 | - | 위와 동일 (`isFollowing: false`) | ✅ |
+| GET | `/users/{userId}/followers/` | 팔로워 목록 (최근에 팔로우한 순) | `?page&size` | `{ items: [{ userId, nickname, profileImageUrl, isFollowing }], page, size, total }` | ⭕ |
+| GET | `/users/{userId}/followings/` | 팔로잉 목록 (최근에 팔로우한 순) | `?page&size` | 위와 동일 | ⭕ |
+
+- 목록의 `isFollowing`은 **로그인한 내가** 그 사람을 팔로우하는지 (비로그인이면 false)
+- 자기 자신 팔로우는 400 `CANNOT_FOLLOW_SELF`, 없거나 탈퇴(비활성)한 회원은 404 `USER_NOT_FOUND`
+- 탈퇴(비활성) 회원은 목록과 수에서 빠짐
+- 피드 `type=following`(10장)은 내가 팔로우한 사람의 공개 버전만 보여 줌
 
 ## 3. 오븐 성향 메모 (2순위)
 
@@ -238,7 +244,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 이름 | 값 | 설명 |
 |---|---|---|
-| `type` | `all`(기본) \| `following` | `following`은 로그인 필요(없으면 401 `AUTH_REQUIRED`). 팔로우 기능(2장) 전까지는 빈 목록 |
+| `type` | `all`(기본) \| `following` | `following`은 로그인 필요(없으면 401 `AUTH_REQUIRED`), 내가 팔로우한 사람의 글만 |
 | `sort` | `latest`(기본) \| `popular` | `popular` = 하트 많은 순, 같으면 최신순 |
 | `menuId` | 정수 | 메뉴 칩 필터 |
 | `symptomIds` | `3,5` | 증상 태그 중 **하나라도** 붙은 버전 (최대 30개) |
@@ -429,6 +435,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.8 (12/14)** 팔로우 구현 반영(2장): 상태 조회 `GET /users/{id}/follow/` 추가, 응답에 `followingCount`, 이미 팔로우 중이면 200, 목록에 `page,size,total`, 에러 코드 정리. 피드 팔로잉 필터 연결
 - **v0.7 (12/14)** 피드·하트·댓글 구현 반영(10장): 피드 쿼리 `symptomIds`·`q` 추가, FeedItem에 `pageTitle`·`menuId`·`resultText`·`changes`·`isBookmarked` 추가, 로그인하면 내 글 제외, 목록 응답에 `page,size,total`, Comment에 `versionId`·`updatedAt`, 에러 코드 정리. 증상 태그 전체 목록 `GET /symptoms/` 추가(4장)
 - **v0.6 (12/14)** 버전 분석 API 구현 반영(8-1): 409 응답에 기존 결과 포함, `ANALYSIS_IN_PROGRESS`, 답변 뒤 재질문은 `isGuess` 결과로, `sources` 형식(`R1`·본문 앞 40자), 요청 제한 10회/분, `LLM_MOCK` 목 모드
 - **v0.5 (12/14)** 레시피북·북마크 API 추가(16장), PageDetail에 `isBookmarked`·`bookmarkCount` 추가
