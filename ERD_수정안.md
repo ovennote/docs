@@ -164,7 +164,7 @@ YouTube 61개 · TheMealDB · 팀 초안 레시피를 한 테이블에 넣고 `s
 | goal_score | ❌ 삭제 | — | 사용자 별점(Version.rating)으로 대체 |
 | is_guess | 🆕 | `BooleanField(default=False)` | 되묻기 후 근거 부족 → "추정" 표시 |
 | sources | 🆕 | `JSONField(default=list)` | `[{id, title}]` 근거 출처 칩 |
-| recommendations | 🆕 | `JSONField(default=list)` | 같은 실패 극복 글 상위 3개 스냅샷 |
+| recommendations | 🆕 | `JSONField(default=list)` | 같은 실패 극복 글 상위 3개 스냅샷 `[{versionId, similarity}]` (OVENOTE-119). 화면 정보는 조회 때 채움 |
 | content_hash | 🆕 | `CharField(max_length=64)` | 분석 입력 해시. **현재 글 해시와 다르면 analysisStale=true** |
 | model / prompt_version | 🆕 | `CharField(max_length=50)` / `CharField(max_length=30)` | |
 | analyzed_at → created_at | ✏️ | `DateTimeField(auto_now=True)` | |

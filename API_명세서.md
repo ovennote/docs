@@ -199,7 +199,11 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 - LLM 호출 실패(1회 재시도 후) 또는 답 모양이 틀리면 **502 `LLM_ERROR`**, 저장 안 함 → 다시 요청 가능
 - 분석 요청·답변은 사용자당 **10회/분** 제한(GMS 크레딧 보호)
 - `sources`는 RAG로 찾은 참고자료. `id`는 순번(`R1`…), `title`은 본문 앞 40자
-- `recommendations`는 극복 글 추천 API(OVENOTE-119) 전까지 빈 배열
+- `recommendations`(OVENOTE-119): 같은 실패를 극복한 남의 공개 글 최대 3개. LLM·임베딩 없이 분석 결과를 저장할 때 계산
+  - 후보: 같은 메뉴 · 증상 태그가 하나 이상 겹침 · 공개 버전 · 남의 페이지 · 극복 완료 페이지(공개 버전 중 별 5개)
+  - `similarity`(0~1) = 증상 태그 겹침(자카드) 70% + 증상 설명 글자 2-gram 유사도 30%. 페이지당 가장 비슷한 버전 1개
+  - 저장은 `{versionId, similarity}` 스냅샷, 조회할 때마다 지금도 공개·극복 완료인 글만 최신 정보로 채움(비공개·삭제·탈퇴·극복 해제된 글은 빠짐)
+  - 11장 임베딩 검색이 생기면 글자 유사도를 임베딩 유사도로 바꿀 예정
 - 개발용 목 모드: 서버 환경변수 `LLM_MOCK=result`(항상 결과) / `question`(처음엔 되묻기, 답변 뒤 결과) → GMS를 부르지 않고 `[테스트 응답]` 고정 응답, `model: "mock"`
 
 ```json
@@ -214,7 +218,8 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
   "isGuess": false,                                   // 근거 부족 상태에서 낸 추정이면 true → '추정' 표시
   "sources": [ { "id": "R1", "title": "마카롱 피에가 생기지 않는 주된 원인은 건조 부족으로…" } ],
   "recommendations": [                                 // 같은 실패를 극복한 공개 글 상위 3개 (LLM 미사용, 11장 검색 로직)
-    { "versionId": 230, "pageId": 41, "authorNickname": "빵순", "menuName": "마카롱", "similarity": 0.86 }
+    { "versionId": 230, "versionNo": 2, "pageId": 41, "pageTitle": "빵순의 마카롱 연구", "authorNickname": "빵순",
+      "menuName": "마카롱", "symptoms": ["피에 없음"], "similarity": 0.86, "solvedInVersionId": 233 }
   ],
   "model": "gpt-4o-mini", "promptVersion": "analysis-v1", "createdAt": "..."
 }
@@ -466,6 +471,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.11 (12/14)** 분석 결과 `recommendations` 구현(8-1): 추천 기준, 항목에 `versionNo`·`pageTitle`·`symptoms`·`solvedInVersionId` 추가
 - **v0.10 (12/14)** 시작할 레시피 저장(5장): `POST /pages/`에 `baseRecipeId`, PageDetail에 `baseRecipe` 추가
 - **v0.9 (12/14)** 기본 레시피 탐색 API 추가(4-1장): `GET /recipes/`, `GET /recipes/{recipeId}/`
 - **v0.8 (12/14)** 팔로우 구현 반영(2장): 상태 조회 `GET /users/{id}/follow/` 추가, 응답에 `followingCount`, 이미 팔로우 중이면 200, 목록에 `page,size,total`, 에러 코드 정리. 피드 팔로잉 필터 연결
