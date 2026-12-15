@@ -365,11 +365,11 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| POST | `/chat/sessions/` | 새 대화 시작. 내 버전 화면에서 열면 `versionId`를 보내 "굽는 중" 모드(그 글 정보 자동 포함, 3문장 이내 답변) | `{ versionId?: 101 }` | 201 `{ sessionId, versionId, createdAt }` | ✅ (남의 versionId면 403) |
-| GET | `/chat/sessions/` | 내 대화 목록 | `?page&size` | `{ items: [{ sessionId, title, versionId, lastMessageAt }] }` | ✅ |
-| GET | `/chat/sessions/{sessionId}/messages/` | 대화 기록 | `?page&size` | `{ items: [{ messageId, role: "user"\|"assistant", content, sources, createdAt }] }` | ✅ 본인 |
+| POST | `/chat/sessions/` | 새 대화 시작. 내 버전 화면에서 열면 `versionId`를 보내 "굽는 중" 모드(그 글 정보 자동 포함, 3문장 이내 답변) | `{ versionId?: 101 }` | 201 `{ sessionId, versionId, createdAt }` | ✅ |
+| GET | `/chat/sessions/` | 내 대화 목록 (최근에 이야기한 순) | `?page&size` | `{ items: [{ sessionId, title, versionId, lastMessageAt }], page, size, total }` | ✅ |
+| GET | `/chat/sessions/{sessionId}/messages/` | 대화 기록 (오래된 순) | `?page&size` | `{ items: [{ messageId, role: "user"\|"assistant", content, sources, createdAt }], page, size, total }` | ✅ 본인 |
 | POST | `/chat/sessions/{sessionId}/messages/` | 메시지 전송 → **SSE 스트림** 응답 | `{ content: "지금 윗면이 갈라지는데 온도 낮출까?" }` | `text/event-stream` (아래) | ✅ 본인 |
-| DELETE | `/chat/sessions/{sessionId}/` | 대화 삭제 | - | 204 | ✅ 본인 |
+| DELETE | `/chat/sessions/{sessionId}/` | 대화 삭제 (메시지도 함께) | - | 204 | ✅ 본인 |
 
 ```
 // SSE 응답 형식
@@ -385,12 +385,24 @@ data: {"messageId": 5012, "sources": [{"id": "N3", "title": "NCS 제과 - 머랭
 event: done
 data: {}
 
-// 실패 시
+// 실패 시 (delta가 몇 개 온 뒤에 올 수도 있음 → 화면은 받은 글을 버리고 에러를 보여 줌)
 event: error
-data: {"code": "LLM_ERROR", "message": "..."}
+data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠시 뒤 다시 보내 주세요."}
 ```
 
-- 1일 메시지 제한 초과 시 **429 `CHAT_LIMIT_EXCEEDED`** (제한 수치 미정, 제안 30)
+- `title`은 첫 질문 앞 40자(넘으면 `…`). 질문 전에는 빈 문자열
+- 질문과 답은 **답이 끝까지 온 뒤에 함께 저장**해요. `error`가 오거나 중간에 연결이 끊기면 질문도 저장하지 않아요(다시 보내면 됨)
+- "굽는 중" 모드가 아니어도 오븐 메모와 이 대화의 최근 6턴은 항상 참고해요
+- 버전이 지워지면 대화는 남고 `versionId`만 `null`
+- `content`는 1~1000자(앞뒤 공백 제거)
+- 1일 제한: **오늘(KST 0시부터) 받은 답 수**가 `CHAT_DAILY_LIMIT`(기본 30, 서버 설정) 이상이면 **429** `{ code: "CHAT_LIMIT_EXCEEDED", message, limit, resetAt }`. 실패한 요청은 세지 않음
+- 에러:
+  - 404 `VERSION_NOT_FOUND`: 없는 버전, 남의 비공개 버전
+  - 403 `NOT_VERSION_OWNER`: 남의 공개 버전으로 대화 시작
+  - 404 `CHAT_SESSION_NOT_FOUND`: 없는 대화, 남의 대화
+  - 409 `CHAT_IN_PROGRESS`: 같은 대화에서 앞 질문의 답이 아직 오는 중
+  - 400: `content` 누락·길이 초과 (필드 에러)
+- 아직 없는 것: 도구 호출(지식 검색·내 지난 기록 조회)이 없어서 `sources`·`usedTools`는 항상 `[]`. 붙으면 위 형식대로 채움
 - 사진 첨부는 미정이라 요청에 넣지 않음(추가 시 `imageId` 1장, detail low)
 
 ## 15. 대시보드 (2순위)
@@ -499,6 +511,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.15 (12/15)** 베이킹 챗봇 구현(14장): 목록·기록에 `page,size,total`, 기록은 오래된 순, 질문·답은 답이 끝난 뒤 함께 저장, 제목 규칙, 1일 제한은 오늘 받은 답 수(429에 `limit`·`resetAt`), 에러 코드(`CHAT_SESSION_NOT_FOUND`, `CHAT_IN_PROGRESS`, `NOT_VERSION_OWNER`), 도구 호출 전이라 `sources`·`usedTools`는 `[]`
 - **v0.14 (12/15)** 레시피 포크 구현(12장): `POST /versions/{id}/fork/`는 페이지만 만들고 201 `PageDetail` 반환(ver.1 초안 생성 안 함), 기본 제목·에러 코드, `forkedFrom.versionId`는 원본을 볼 수 없으면 `null`, 포크 목록에 `page,size`
 - **v0.13 (12/15)** 남의 프로필 구현(1장): `/users/{userId}/` 이메일 제외·`pageCount` 기준, `/users/{userId}/pages/` 최신순·공개 버전 기준 수·배지, 404 `USER_NOT_FOUND`
 - **v0.12 (12/15)** 버전 나란히 비교 구현(9장): `versionIds` 2~4개, 에러, `Compare` 응답 형식, `diffFields` 키 목록, `ratings`는 볼 수 있는 모든 버전
