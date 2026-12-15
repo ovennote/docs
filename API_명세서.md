@@ -11,6 +11,8 @@
 - 에러 응답: `{ "code": "POST_NOT_FOUND", "message": "게시글을 찾을 수 없습니다." }`
 - 공통 상태코드: 200 OK / 201 Created / 204 No Content / 400 잘못된 요청 / 401 미인증 / 403 권한 없음(남의 비공개 글 등) / 404 없음 / 409 중복·충돌 / 502 외부 API(LLM·기상청) 실패
 - 비공개 버전은 작성자 본인만 조회 가능. 남이 요청하면 404로 응답(존재 자체를 숨김)
+- 요청 제한(429, 응답 헤더 `Retry-After`): 로그인 10회/분·회원가입 20회/시간·중복 확인 30회/분·토큰 재발급 30회/분(IP당), 사진 올리기 20회/분(사용자당, 버전 사진·프로필 사진 합산). 그 밖의 제한은 각 장에 적음. IP는 nginx가 붙인 실제 접속 IP로 셈(사용자가 보낸 `X-Forwarded-For`는 믿지 않음)
+- 올린 사진은 서버가 **위치(GPS) 등 EXIF·메타데이터를 지우고** 임의 파일명으로 다시 저장(세로 사진 회전은 픽셀에 반영). 사진 주소(`/media/...`)는 로그인 없이 열리므로
 - 스택: Django(DRF) + Vue (AI 설계안 기준). 챗봇 답변만 SSE 스트리밍(`text/event-stream`), Vue는 `fetch` + `ReadableStream`으로 읽음
 
 > 용어: **페이지(Page)** = 메뉴별 베이킹 시리즈 (`/pages/`), **버전(Version)** = 페이지 안의 ver1, ver2… 게시글 (`/versions/`)
@@ -511,6 +513,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.16 (12/16)** 보안 점검(OVENOTE-38, 0장): 공통 요청 제한 표 추가(토큰 재발급 30회/분, 사진 올리기 20회/분 새로 적용), IP는 프록시가 붙인 값으로 셈, 올린 사진의 EXIF(위치) 제거
 - **v0.15 (12/15)** 베이킹 챗봇 구현(14장): 목록·기록에 `page,size,total`, 기록은 오래된 순, 질문·답은 답이 끝난 뒤 함께 저장, 제목 규칙, 1일 제한은 오늘 받은 답 수(429에 `limit`·`resetAt`), 에러 코드(`CHAT_SESSION_NOT_FOUND`, `CHAT_IN_PROGRESS`, `NOT_VERSION_OWNER`), 도구 호출 전이라 `sources`·`usedTools`는 `[]`
 - **v0.14 (12/15)** 레시피 포크 구현(12장): `POST /versions/{id}/fork/`는 페이지만 만들고 201 `PageDetail` 반환(ver.1 초안 생성 안 함), 기본 제목·에러 코드, `forkedFrom.versionId`는 원본을 볼 수 없으면 `null`, 포크 목록에 `page,size`
 - **v0.13 (12/15)** 남의 프로필 구현(1장): `/users/{userId}/` 이메일 제외·`pageCount` 기준, `/users/{userId}/pages/` 최신순·공개 버전 기준 수·배지, 404 `USER_NOT_FOUND`
