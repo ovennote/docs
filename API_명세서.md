@@ -347,10 +347,13 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| POST | `/versions/{versionId}/fork/` | 남의 공개 버전 레시피를 가져와 내 새 페이지 + ver1 초안 생성 (재료·단계·굽기만 복사, 증상·사진·별점·분석은 복사 X) | `{ title?: "유정님 마카롱 따라하기" }` | 201 `{ pageId, versionId, forkedFrom: { versionId, authorNickname } }` | ✅ |
-| GET | `/versions/{versionId}/forks/` | 이 레시피를 포크한 페이지 목록 | `?page&size` | `{ items: [PageSummary], total }` | ⭕ |
+| POST | `/versions/{versionId}/fork/` | 남의 공개 버전에서 내 새 페이지 생성 (메뉴는 원본과 같음, 출처 저장). ver.1은 만들지 않음 | `{ title?: "유정님 마카롱 따라하기" }` | 201 `PageDetail` (`forkedFrom: { versionId, authorNickname }`) | ✅ |
+| GET | `/versions/{versionId}/forks/` | 이 버전을 포크한 페이지 목록 (요청한 사람이 볼 수 있는 페이지만, 최신순) | `?page&size` | `{ items: [PageSummary], page, size, total }` | ⭕ |
 
-> 원본이 삭제/비공개되어도 출처 표시는 닉네임 텍스트로 유지(가정).
+- `title`을 비우면 `"{원본 작성자 닉네임}님 {메뉴} 따라하기"` (100자까지)
+- **ver.1 초안은 서버가 만들지 않음** (OVENOTE-126): 버전은 증상·결과 메모가 필수라 굽기 전에는 만들 수 없음. 기본 레시피로 시작(5장 `baseRecipeId`)과 같이, 화면이 `GET /versions/{id}/`로 원본의 재료·과정·굽기만 ver.1 작성 폼에 채움(증상·사진·별점·분석은 안 가져옴)
+- 에러: 남의 비공개·없는 버전 404 `VERSION_NOT_FOUND`, 내 버전 400 `CANNOT_FORK_OWN`
+- 원본 버전이 비공개로 바뀌거나 삭제되면 `forkedFrom.versionId`는 `null`(링크만 숨김), `authorNickname`은 가져올 때의 닉네임으로 유지
 
 ## 13. 극복 완료 배지 (3순위)
 
@@ -496,6 +499,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.14 (12/15)** 레시피 포크 구현(12장): `POST /versions/{id}/fork/`는 페이지만 만들고 201 `PageDetail` 반환(ver.1 초안 생성 안 함), 기본 제목·에러 코드, `forkedFrom.versionId`는 원본을 볼 수 없으면 `null`, 포크 목록에 `page,size`
 - **v0.13 (12/15)** 남의 프로필 구현(1장): `/users/{userId}/` 이메일 제외·`pageCount` 기준, `/users/{userId}/pages/` 최신순·공개 버전 기준 수·배지, 404 `USER_NOT_FOUND`
 - **v0.12 (12/15)** 버전 나란히 비교 구현(9장): `versionIds` 2~4개, 에러, `Compare` 응답 형식, `diffFields` 키 목록, `ratings`는 볼 수 있는 모든 버전
 - **v0.11 (12/14)** 분석 결과 `recommendations` 구현(8-1): 추천 기준, 항목에 `versionNo`·`pageTitle`·`symptoms`·`solvedInVersionId` 추가
