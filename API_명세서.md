@@ -260,9 +260,30 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/pages/{pageId}/compare/?versionIds=101,102,103` | 선택 버전들을 나란히 비교 (바뀐 필드 목록 포함, 별점 그래프용 데이터). AI 호출 없음 | query | `{ versions: [VersionDetail 요약], diffFields: ["bake.restMinutes", "environment.humidity"], ratings: [{ versionNo: 1, rating: 2 }, { versionNo: 2, rating: null }] }` | ⭕ |
+| GET | `/pages/{pageId}/compare/?versionIds=101,102,103` | 선택 버전들을 나란히 비교 (바뀐 필드 목록 포함, 별점 그래프용 데이터). AI 호출 없음 | query | `Compare` (아래) | ⭕ |
 
-> 비공개 버전은 본인만 포함. diff 하이라이트 계산은 서버가 해서 내려줌(가정, 프론트에서 해도 됨).
+> 구현(OVENOTE-101):
+> - `versionIds`: 같은 페이지의 버전 id **2~4개**를 쉼표로(중복은 한 번만). 개수·형식이 틀리면 400 `{ versionIds: [...] }`
+> - 볼 수 없는 페이지 404 `PAGE_NOT_FOUND`. 다른 페이지의 버전이나 **남의 비공개 버전**이 섞이면 404 `VERSION_NOT_FOUND` (비공개 버전은 본인만 포함)
+> - `versions`는 요청 순서와 상관없이 **버전 번호 순**
+> - `diffFields`: 고른 버전 사이에 값이 하나라도 다른 칸. 재료는 이름별(`ingredients.설탕`, 한 버전에만 있어도 바뀐 것), 그 밖에 `bake.ovenTemp`·`bake.bakeMinutes`·`bake.restMinutes`·`bake.restType`·`environment.temperature`·`environment.humidity`·`steps`·`goal`·`symptoms`·`rating`. 기온·습도도 문턱값 없이 값이 다르면 바뀐 것(8-2 AI 비교 분석의 변화표와 다름)
+> - `ratings`: 별점 추이 그래프용. 고른 버전만이 아니라 **요청한 사람이 볼 수 있는 이 페이지의 모든 버전**(Figma v2 · compare는 2개를 비교하면서 그래프는 ver.1~3을 보여 줌)
+
+```jsonc
+// Compare
+{
+  "versions": [
+    { "versionId": 101, "versionNo": 2, "isPublic": true, "thumbnailUrl": "https://.../a.jpg",
+      "ingredients": [{ "name": "설탕", "amount": 90, "unit": "g" }], "steps": ["..."],
+      "bake": { "ovenTemp": 170, "bakeMinutes": 12, "restMinutes": 20, "restType": "휴지" },
+      "environment": { "temperature": 22.5, "humidity": 60, "source": "KMA" },   // 없으면 null
+      "goal": "덜 퍼지게", "symptoms": [{ "symptomId": 3, "name": "너무 퍼짐" }], "symptomText": "...",
+      "rating": 3, "createdAt": "..." }
+  ],
+  "diffFields": ["ingredients.설탕", "bake.restMinutes", "rating"],
+  "ratings": [{ "versionId": 100, "versionNo": 1, "rating": 2 }, { "versionId": 101, "versionNo": 2, "rating": null }]
+}
+```
 
 ## 10. 피드 · 하트 · 댓글 (필수)
 
@@ -471,6 +492,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.12 (12/15)** 버전 나란히 비교 구현(9장): `versionIds` 2~4개, 에러, `Compare` 응답 형식, `diffFields` 키 목록, `ratings`는 볼 수 있는 모든 버전
 - **v0.11 (12/14)** 분석 결과 `recommendations` 구현(8-1): 추천 기준, 항목에 `versionNo`·`pageTitle`·`symptoms`·`solvedInVersionId` 추가
 - **v0.10 (12/14)** 시작할 레시피 저장(5장): `POST /pages/`에 `baseRecipeId`, PageDetail에 `baseRecipe` 추가
 - **v0.9 (12/14)** 기본 레시피 탐색 API 추가(4-1장): `GET /recipes/`, `GET /recipes/{recipeId}/`
