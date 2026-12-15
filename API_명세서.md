@@ -32,7 +32,11 @@
 | POST | `/users/me/profile-image/` | 프로필 사진 업로드 | multipart `image` | `{ profileImageUrl }` | ✅ |
 | DELETE | `/users/me/` | 회원 탈퇴 | `{ password }` | 204 | ✅ |
 | GET | `/users/{userId}/` | 프로필 조회 | - | `{ userId, nickname, profileImageUrl, bio, followerCount, followingCount, pageCount, isFollowing }` | ⭕ |
-| GET | `/users/{userId}/pages/` | 해당 유저의 베이킹 페이지 목록 (공개 버전이 1개 이상인 페이지만, 본인은 전체) | `?page&size` | `{ items: [PageSummary] }` | ⭕ |
+| GET | `/users/{userId}/pages/` | 해당 유저의 베이킹 페이지 목록 (공개 버전이 1개 이상인 페이지만, 본인은 전체). 최신순 | `?page&size` | `{ items: [PageSummary], page, size, total }` | ⭕ |
+
+- 프로필 응답에 `email`은 없음. `pageCount`는 요청한 사람이 볼 수 있는 페이지 수로, `/users/{userId}/pages/`의 `total`과 같음
+- 남이 보는 목록의 `versionCount`·`overcomeBadge`는 공개 버전만 셈 (비공개 별 5개 버전으로 배지가 붙지 않음)
+- 없거나 탈퇴(비활성)한 회원은 404 `USER_NOT_FOUND` (2장 팔로우와 같은 기준)
 
 ## 2. 팔로우 (필수)
 
@@ -492,6 +496,7 @@ data: {"code": "LLM_ERROR", "message": "..."}
 ---
 
 ## 변경 이력
+- **v0.13 (12/15)** 남의 프로필 구현(1장): `/users/{userId}/` 이메일 제외·`pageCount` 기준, `/users/{userId}/pages/` 최신순·공개 버전 기준 수·배지, 404 `USER_NOT_FOUND`
 - **v0.12 (12/15)** 버전 나란히 비교 구현(9장): `versionIds` 2~4개, 에러, `Compare` 응답 형식, `diffFields` 키 목록, `ratings`는 볼 수 있는 모든 버전
 - **v0.11 (12/14)** 분석 결과 `recommendations` 구현(8-1): 추천 기준, 항목에 `versionNo`·`pageTitle`·`symptoms`·`solvedInVersionId` 추가
 - **v0.10 (12/14)** 시작할 레시피 저장(5장): `POST /pages/`에 `baseRecipeId`, PageDetail에 `baseRecipe` 추가
