@@ -462,15 +462,17 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 
 ## 16. 레시피북 · 북마크 (2순위)
 
-나만의 레시피북은 두 탭으로 나뉘어요.
+나만의 레시피북은 세 탭으로 나뉘어요.
 - **완성 레시피:** 내 페이지 중 별 5개 버전이 있거나(극복 배지) 상태를 `done`으로 바꾼 것. 내 페이지라 비공개 버전까지 셈
 - **북마크:** 내가 저장한 **남의** 페이지. 남에게 안 보이게 된 페이지(공개 버전 0개)는 목록·개수에서 빠지고, 다시 공개되면 돌아옴
+- **AI 분석 이력:** 내 버전에 저장된 AI 분석 결과(8-1). 완성 레시피·북마크 탭 아래 '최근 AI 분석 노트'도 같은 API(`size=2`)를 씀
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
 | GET | `/recipe-book/?tab=completed` | 레시피북 목록. `tab=completed\|bookmarks`(기본 completed) | query + `page,size` | `{ completedCount, bookmarkCount, items: [RecipeBookItem], page, size, total }` | ✅ |
 | POST | `/pages/{pageId}/bookmark/` | 북마크 저장 | - | `{ isBookmarked: true, bookmarkCount }` | ✅ |
 | DELETE | `/pages/{pageId}/bookmark/` | 북마크 취소 | - | `{ isBookmarked: false, bookmarkCount }` | ✅ |
+| GET | `/recipe-book/analyses/` | AI 분석 이력. 최근에 분석한 순 | `page,size` | `{ items: [AnalysisNote], page, size, total }` | ✅ |
 
 ```json
 // RecipeBookItem
@@ -497,7 +499,18 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 - 북마크 저장·취소는 두 번 눌러도 에러 없이 지금 상태를 돌려줌(하트와 같은 규칙). `bookmarkCount`는 그 페이지를 저장한 사람 수
 - `PageDetail`(5장)에 `isBookmarked`(로그인 안 했거나 내 페이지면 false), `bookmarkCount` 추가
 - 에러: `400` tab 값 오류 / `400 OWN_PAGE_BOOKMARK` 내 페이지 저장 시도 / `404 PAGE_NOT_FOUND` 없거나 볼 수 없는 페이지
-- 화면의 "AI 분석 이력" 탭은 AI 분석 결과 저장(8장)이 생긴 뒤 추가
+
+```json
+// AnalysisNote (OVENOTE-36)
+{ "analysisId": 900, "versionId": 102, "versionNo": 3, "pageId": 12, "pageTitle": "초코칩 쿠키",
+  "menu": { "menuId": 2, "name": "초코칩 쿠키" }, "thumbnailUrl": null,
+  "cause": "휴지가 짧아 반죽이 퍼짐", "improvements": ["휴지 30분 → 60분"],
+  "isGuess": false, "analysisStale": false, "createdAt": "..." }
+```
+
+- AI 분석 이력은 **내 버전의 분석만** 나옴(분석은 본인만 요청할 수 있음). 비공개 버전도 포함. 탭 개수는 세지 않음(Figma 'Tag / AI 분석 이력'에 숫자 없음)
+- `createdAt`은 분석일. 다시 분석하면 새 시각이라 맨 앞으로 옴. `analysisStale`은 분석 뒤 글이 바뀌었는지(8-1과 같은 기준)
+- 분석 결과는 버전당 1개만 남아서(다시 분석하면 덮어씀) 이력에도 버전마다 가장 최근 결과 1개만 보임
 
 ---
 
@@ -513,6 +526,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.18 (12/17)** 레시피북 AI 분석 이력(16장): `GET /recipe-book/analyses/`, `AnalysisNote` 형식
 - **v0.17 (12/17)** 챗봇 도구 호출 반영(14장): `sources`·`usedTools`가 채워지는 조건과 도구 4개 이름
 - **v0.16 (12/16)** 보안 점검(OVENOTE-38, 0장): 공통 요청 제한 표 추가(토큰 재발급 30회/분, 사진 올리기 20회/분 새로 적용), IP는 프록시가 붙인 값으로 셈, 올린 사진의 EXIF(위치) 제거
 - **v0.15 (12/15)** 베이킹 챗봇 구현(14장): 목록·기록에 `page,size,total`, 기록은 오래된 순, 질문·답은 답이 끝난 뒤 함께 저장, 제목 규칙, 1일 제한은 오늘 받은 답 수(429에 `limit`·`resetAt`), 에러 코드(`CHAT_SESSION_NOT_FOUND`, `CHAT_IN_PROGRESS`, `NOT_VERSION_OWNER`), 도구 호출 전이라 `sources`·`usedTools`는 `[]`
