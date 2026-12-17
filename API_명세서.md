@@ -404,7 +404,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
   - 404 `CHAT_SESSION_NOT_FOUND`: 없는 대화, 남의 대화
   - 409 `CHAT_IN_PROGRESS`: 같은 대화에서 앞 질문의 답이 아직 오는 중
   - 400: `content` 누락·길이 초과 (필드 에러)
-- 아직 없는 것: 도구 호출(지식 검색·내 지난 기록 조회)이 없어서 `sources`·`usedTools`는 항상 `[]`. 붙으면 위 형식대로 채움
+- 도구 호출(OVENOTE-106·107): AI가 고르면 서버가 `search_baking_knowledge`(지식 검색) · `get_my_bake_history`(내 지난 기록) · `get_my_version_detail`(내 버전 상세) · `get_current_weather`(날씨)를 실행하고 다시 물어요(최대 2라운드). 쓴 도구는 `usedTools`, 지식 검색으로 찾은 자료는 `sources`에 담겨요. 도구를 쓰지 않은 답은 둘 다 `[]`
 - 사진 첨부는 미정이라 요청에 넣지 않음(추가 시 `imageId` 1장, detail low)
 
 ## 15. 대시보드 (2순위)
@@ -513,6 +513,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.17 (12/17)** 챗봇 도구 호출 반영(14장): `sources`·`usedTools`가 채워지는 조건과 도구 4개 이름
 - **v0.16 (12/16)** 보안 점검(OVENOTE-38, 0장): 공통 요청 제한 표 추가(토큰 재발급 30회/분, 사진 올리기 20회/분 새로 적용), IP는 프록시가 붙인 값으로 셈, 올린 사진의 EXIF(위치) 제거
 - **v0.15 (12/15)** 베이킹 챗봇 구현(14장): 목록·기록에 `page,size,total`, 기록은 오래된 순, 질문·답은 답이 끝난 뒤 함께 저장, 제목 규칙, 1일 제한은 오늘 받은 답 수(429에 `limit`·`resetAt`), 에러 코드(`CHAT_SESSION_NOT_FOUND`, `CHAT_IN_PROGRESS`, `NOT_VERSION_OWNER`), 도구 호출 전이라 `sources`·`usedTools`는 `[]`
 - **v0.14 (12/15)** 레시피 포크 구현(12장): `POST /versions/{id}/fork/`는 페이지만 만들고 201 `PageDetail` 반환(ver.1 초안 생성 안 함), 기본 제목·에러 코드, `forkedFrom.versionId`는 원본을 볼 수 없으면 `null`, 포크 목록에 `page,size`
