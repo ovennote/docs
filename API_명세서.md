@@ -218,7 +218,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 | POST | `/versions/{versionId}/analysis/answers/` | 되묻기 답변. 답변을 글의 `additionalInfo`에 붙이고(글 수정 취급) 바로 재분석 | `{ answers: ["뿔이 꼿꼿이 섬", "바닥 안 쳤음"] }` | 201 `{ type: "result", ... }` (항상 결과, 저장) | ✅ 본인 |
 | GET | `/versions/{versionId}/analysis/` | 저장된 분석 조회 | - | `AnalysisResult` (없으면 404) | ⭕ (비공개 글은 본인만) |
 
-- 입력: 레시피·굽기·환경·목표·증상·추가 정보 + **오븐 성향 메모**(실제 온도로 환산) + 사진(최대 3장) + 지식자료 RAG. 서버가 자동으로 모음
+- 입력: 레시피·굽기·환경·목표·증상·추가 정보 + **오븐 성향 메모**(실제 온도로 환산) + 사진(앞 2장, 저화질) + 지식자료 RAG. 서버가 자동으로 모음
 - 증상 태그나 서술이 비어 있으면 **400 `SYMPTOM_REQUIRED`**
 - 글 내용 해시(`contentHash`: 레시피·굽기·환경·목표·증상·추가 정보·사진 ID)가 저장된 분석과 같으면 **409 `ANALYSIS_ALREADY_EXISTS`** + 기존 결과 반환 (재생성 X). 응답: `{ code, message, analysis: AnalysisResult }`. 공개 여부·별점 변경은 해시에 안 들어감
 - 같은 버전 분석이 이미 진행 중이면 **409 `ANALYSIS_IN_PROGRESS`** (더블클릭 방지)
@@ -227,6 +227,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 - LLM 호출 실패(1회 재시도 후) 또는 답 모양이 틀리면 **502 `LLM_ERROR`**, 저장 안 함 → 다시 요청 가능
 - 분석 요청·답변은 사용자당 **10회/분** 제한(GMS 크레딧 보호)
 - `sources`는 RAG로 찾은 참고자료. `id`는 순번(`R1`…), `title`은 본문 앞 40자
+- `photos`(OVENOTE-92): AI가 실제로 함께 본 사진 `[{ imageId, url }]`(버전 사진과 같은 모양). 글의 앞 2장 중 열 수 있었던 것만, 보낸 순서대로. 지금도 글에 남아 있는 사진만 보여 주고, 이 필드가 생기기 전에 한 분석은 `[]`. 사진별 소견(`imageFindings`)은 v0.2에서 빠졌고 사진은 입력으로만 씀
 - `recommendations`(OVENOTE-119): 같은 실패를 극복한 남의 공개 글 최대 3개. LLM·임베딩 없이 분석 결과를 저장할 때 계산
   - 후보: 같은 메뉴 · 증상 태그가 하나 이상 겹침 · 공개 버전 · 남의 페이지 · 극복 완료 페이지(공개 버전 중 별 5개)
   - `similarity`(0~1) = 증상 태그 겹침(자카드) 70% + 증상 설명 글자 2-gram 유사도 30%. 페이지당 가장 비슷한 버전 1개
@@ -249,6 +250,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
     { "versionId": 230, "versionNo": 2, "pageId": 41, "pageTitle": "빵순의 마카롱 연구", "authorNickname": "빵순",
       "menuName": "마카롱", "symptoms": ["피에 없음"], "similarity": 0.86, "solvedInVersionId": 233 }
   ],
+  "photos": [ { "imageId": 501, "url": "https://.../media/versions/2026/12/a1b2.jpg" } ],  // AI가 함께 본 사진 (앞 2장)
   "model": "gpt-4o-mini", "promptVersion": "analysis-v1", "createdAt": "..."
 }
 // 되묻기 (type=question, 저장 안 함 → 분석 카드 자리에 질문 + 입력칸 표시)
@@ -548,6 +550,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.20 (12/20)** 분석 결과에 `photos` 추가(8-1): AI가 함께 본 사진. 분석 입력 사진 수를 실제 동작에 맞춰 최대 3장 → 앞 2장으로 고침
 - **v0.19 (12/20)** 맞춤 레시피 추천 API 추가(4-2장): `GET /recipes/recommended/?size`, `RecommendedRecipe`(`difficulty`·`reason`), 고르는 기준
 - **v0.18 (12/17)** 레시피북 AI 분석 이력(16장): `GET /recipe-book/analyses/`, `AnalysisNote` 형식
 - **v0.17 (12/17)** 챗봇 도구 호출 반영(14장): `sources`·`usedTools`가 채워지는 조건과 도구 4개 이름
