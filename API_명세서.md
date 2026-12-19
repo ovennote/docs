@@ -473,10 +473,20 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
           { "amount": 60, "unit": "g", "delta": 10 } ] }
       ]
     }
+  },
+  "recentVersion": {           // 메인 홈 '최근 남긴 기록'. 버전이 하나도 없으면 null
+    "versionId": 103, "versionNo": 3, "pageId": 12, "pageTitle": "나의 초코칩 쿠키",
+    "menu": { "menuId": 3, "name": "초코칩 쿠키" },
+    "thumbnailUrl": "https://…/media/versions/103/1.jpg",  // 첫 사진, 없으면 null
+    "resultText": "단맛이 더 편안해졌어요",
+    "changes": [{ "field": "ingredient", "label": "설탕", "before": 80, "after": 70, "unit": "g" }],
+    "isPublic": false, "hasAnalysis": true,
+    "createdAt": "2026-12-12T20:10:00+09:00"
   }
 }
 ```
 
+- `recentVersion`: 내 버전 중 **가장 최근에 쓴 것**(비공개 포함). `changes`는 같은 페이지의 **바로 앞 버전**(비공개 포함) 대비이며 형식·순서는 16장 `RecipeChange`와 같음. 첫 버전이면 `[]`. `hasAnalysis`는 저장된 AI 분석(8-1)이 있는지
 - `values`는 `versionNos`와 같은 순서이고, 그 버전에 없는 재료는 `null`
 - 재료는 이름(앞뒤 공백·대소문자 무시)으로 맞추고, 처음 나온 이름·순서로 행을 만들어요. 한 버전에 같은 재료가 두 번 있으면 첫 번째만 써요
 - `delta`는 **바로 앞 버전**과 단위가 같고 둘 다 양이 있을 때만 계산, 아니면 `null`
@@ -550,6 +560,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.21 (12/20)** 대시보드 응답에 `recentVersion` 추가(15장): 메인 홈 '최근 남긴 기록' 카드용 가장 최근 버전(바뀐 점·첫 사진·결과·분석 여부)
 - **v0.20 (12/20)** 분석 결과에 `photos` 추가(8-1): AI가 함께 본 사진. 분석 입력 사진 수를 실제 동작에 맞춰 최대 3장 → 앞 2장으로 고침
 - **v0.19 (12/20)** 맞춤 레시피 추천 API 추가(4-2장): `GET /recipes/recommended/?size`, `RecommendedRecipe`(`difficulty`·`reason`), 고르는 기준
 - **v0.18 (12/17)** 레시피북 AI 분석 이력(16장): `GET /recipe-book/analyses/`, `AnalysisNote` 형식
