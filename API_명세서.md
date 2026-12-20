@@ -364,10 +364,32 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/search/similar-failures?menuId=1&symptomIds=3,5&q=속이 빔&overcomeOnly=true` | 메뉴+증상 태그 필터 후 서술 텍스트 임베딩 유사도로 정렬. `overcomeOnly`면 극복 배지 페이지만 | query + `page,size` | `{ items: [{ versionId, pageId, menuName, author, symptoms, similarity: 0.87, overcomeBadge, solvedInVersionId }] }` | ⭕ |
-| POST | `/versions/{versionId}/similar/` | 내 글과 비슷한 실패 찾기 (내 글 내용으로 검색) | - | 위와 동일 | ✅ |
+| GET | `/search/similar-failures/?q=속이 빔&menuId=1&symptomIds=3,5&overcomeOnly=true` | 글로 찾기. 메뉴·증상 태그·극복 여부로 거른 뒤 뜻이 비슷한 순 | query + `page,size` | `SimilarFailureList` | ⭕ (로그인하면 내 글 제외) |
+| POST | `/versions/{versionId}/similar/` | **내** 기록과 비슷한 남의 실패 (같은 메뉴에서). 비공개 내 기록도 가능 | `{ overcomeOnly?: false }` + query `page,size` | `SimilarFailureList` | ✅ |
 
-> 임베딩은 `text-embedding-3-small`(지식자료 Chroma와 같은 모델)로 버전 작성/수정 시 서버가 생성해 벡터DB에 저장(공개 버전만 검색 대상). 버전 분석 결과의 `recommendations`도 이 로직을 재사용.
+```json
+{
+  "items": [{
+    // FeedItem(10장)과 같은 필드 + 아래 2개
+    "versionId": 230, "pageId": 41, "versionNo": 2, "pageTitle": "빵순의 마카롱 연구", "menuName": "마카롱",
+    "author": { "userId": 5, "nickname": "빵순", "profileImageUrl": null },
+    "symptoms": ["피에 없음"], "resultText": "피에가 안 생기고 납작했어요", "overcomeBadge": true, "…": "…",
+    "similarity": 0.87,           // 0~1, 1에 가까울수록 비슷
+    "solvedInVersionId": 232      // 그 페이지에서 극복한(별 5개) 첫 공개 버전. 극복 전이면 null
+  }],
+  "page": 1, "size": 20, "total": 7,
+  "method": "meaning"             // meaning: 임베딩 검색 / text: 글자 비교로 대신함(아래)
+}
+```
+
+- `q`: 필수, 100자. `symptomIds`는 하나라도 겹치면 포함. 결과는 비슷한 순 **상위 30개까지**(`total` ≤ 30), **페이지(시리즈)당 가장 비슷한 버전 1개**(극복 글 추천과 같은 규칙)
+- 검색 대상: 남의 **공개** 버전, 탈퇴하지 않은 사람 글만. 찾은 뒤 DB에서 지금도 공개인지 다시 확인
+- 임베딩: `text-embedding-3-small`(지식자료 Chroma와 같은 모델). 공개 버전을 저장·수정할 때 서버가 색인(OVENOTE-79, `SIMILAR_INDEX_ENABLED`가 켜져 있을 때). 임베딩할 글 = 메뉴 + 증상 태그 + 증상 설명(+ 추가 정보 앞 200자)
+- 크레딧: GET은 검색어 임베딩 1번. POST는 이미 색인된 내 글이면 저장된 좌표를 다시 써서 0번(비공개 글 등 색인에 없으면 1번)
+- `method: "text"`: 색인이 꺼져 있거나(`SIMILAR_INDEX_ENABLED` 꺼짐 · `LLM_MOCK`) 임베딩 검색이 실패하면 글자(2-gram) 비교로 대신해요. GET은 검색어 조각이 글에 들어 있는 비율(0.3 이상), POST는 두 글의 자카드(0.05 이상)
+- 요청 제한: 두 API 합쳐 사용자(비로그인은 IP)당 `20/min` → `429`
+- 에러: `400` q 없음·100자 초과·symptomIds 형식, POST `404 VERSION_NOT_FOUND` 남의 글·없는 글
+- 버전 분석 결과의 `recommendations`(8-1, 극복 글 추천)도 같은 임베딩 검색을 써요
 
 ## 12. 레시피 포크 (3순위)
 
@@ -560,6 +582,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.22 (12/20)** "나도 같은 실패" 검색 API 구현 반영(11장): URI 끝 `/`, 응답을 FeedItem + `similarity`·`solvedInVersionId`로, `method`(meaning/text) 추가, 상위 30개 · 요청 제한 · 글자 비교 대신 규칙, POST는 내 기록만(같은 메뉴), 페이지당 1개
 - **v0.21 (12/20)** 대시보드 응답에 `recentVersion` 추가(15장): 메인 홈 '최근 남긴 기록' 카드용 가장 최근 버전(바뀐 점·첫 사진·결과·분석 여부)
 - **v0.20 (12/20)** 분석 결과에 `photos` 추가(8-1): AI가 함께 본 사진. 분석 입력 사진 수를 실제 동작에 맞춰 최대 3장 → 앞 2장으로 고침
 - **v0.19 (12/20)** 맞춤 레시피 추천 API 추가(4-2장): `GET /recipes/recommended/?size`, `RecommendedRecipe`(`difficulty`·`reason`), 고르는 기준
