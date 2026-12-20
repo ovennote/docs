@@ -184,9 +184,9 @@ v1은 두 버전(base, target) 비교였지만, 결정사항은 **시리즈의 �
 | result → 3개로 분리 | ✏️ | `effective_changes`, `ineffective_changes`, `next_suggestion` 모두 `JSONField(default=list)` | API `Comparison` 형식 |
 | is_public | 🆕 | `BooleanField(default=True)` | 비공개 버전 섞이면 작성자가 선택 |
 | model / prompt_version | 🆕 | `CharField` | |
-| created_at / updated_at | ✏️ | `auto_now_add` / `auto_now` | |
+| created_at / updated_at | ✏️ | `default=timezone.now` / `auto_now` | 구현(OVENOTE-158): 재비교로 덮어쓸 때 created_at도 새 시각(AIAnalysis와 같음). 공개 여부만 바꾸면 updated_at만 바뀜 |
 
-> 재비교 판단을 개수 대신 `set(version_ids) != 현재 버전 id 집합`으로 하면 "하나 지우고 하나 추가"도 잡힘(권장).
+> 재비교 판단을 개수 대신 `set(version_ids) != 현재 버전 id 집합`으로 하면 "하나 지우고 하나 추가"도 잡힘(권장). → 구현(OVENOTE-158)은 집합 방식.
 
 ## 13. ChatSession / ChatMessage (베이킹 챗봇)
 

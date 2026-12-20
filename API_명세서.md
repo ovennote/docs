@@ -273,6 +273,15 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 - 저장된 결과 이후 **새 버전이 추가되지 않았으면** **409 `COMPARISON_UP_TO_DATE`** + 기존 결과. 새 버전이 생기면(`버전 수 > coveredVersionCount`) 재비교 가능
 - 변화표 입력값: 재료 g, 오븐 실제 온도, 시간, 휴지/건조, 기온·습도, 증상 태그, **별점**
 
+> 구현(OVENOTE-158):
+> - 검사 순서: 볼 수 없는 페이지 404 `PAGE_NOT_FOUND` → 남의 페이지 403 `NOT_PAGE_OWNER` → `isPublic` 형식 400 `{ isPublic: [...] }` → 400 `NOT_ENOUGH_VERSIONS` → 409 `COMPARISON_UP_TO_DATE` → 400 `VISIBILITY_REQUIRED` → AI 호출
+> - **재비교 판단은 개수 대신 버전 id 집합**(ERD 12 권장): 저장된 `versionIds`와 지금 버전 id 집합이 다르면 재비교 가능. 그래서 "하나 지우고 하나 추가"도 재비교됨. 재비교하면 같은 결과(`comparisonId`)를 덮어쓰고 `createdAt`도 새 시각
+> - `canRecompare`는 **페이지 주인에게만** 계산(남에게는 늘 `false`, 비공개 버전이 새로 생겼는지 드러내지 않게). 버전이 2개 미만이 되면 `false`
+> - 같은 페이지를 동시에 두 번 요청하면 409 `ANALYSIS_IN_PROGRESS`, AI 실패(1회 재시도 후)는 502 `LLM_ERROR`(저장 안 함). 요청 제한은 버전 분석과 같은 `ai_analysis` 10회/분
+> - GET: 결과가 없거나, 남이 볼 때 `isPublic=false`면 404 `COMPARISON_NOT_FOUND`. PATCH도 결과가 없으면 404 `COMPARISON_NOT_FOUND`
+> - `PageDetail.comparison`(5장)도 같은 규칙으로 채움(없거나 남에게 비공개면 `null`)
+> - 응답에 `promptVersion` 추가. `LLM_MOCK`이면 GMS를 부르지 않고, 코드가 계산한 바뀐 점으로 `[테스트 응답]` 문장을 만듦(`model: "mock"`)
+
 ```json
 // Comparison
 {
@@ -282,7 +291,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
   "effectiveChanges": [ "ver1→ver2 건조 30→50분: '피에 없음' 해소, 별점 2→4" ],
   "ineffectiveChanges": [ "ver2→ver3 아몬드가루 100→110g: 변화 없음" ],
   "nextSuggestion": [ "오븐 온도 150→145℃로 윗면 갈변 줄이기" ],
-  "isPublic": true, "model": "gpt-4o-mini", "createdAt": "..."
+  "isPublic": true, "model": "gpt-4o-mini", "promptVersion": "comparison-v2", "createdAt": "..."
 }
 ```
 
@@ -582,6 +591,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.23 (12/20)** AI 비교 분석 API 구현 반영(8-2): 검사 순서, 재비교는 버전 id 집합으로 판단, `canRecompare`는 주인에게만, `COMPARISON_NOT_FOUND`·`ANALYSIS_IN_PROGRESS`·`LLM_ERROR`, 응답에 `promptVersion`, PageDetail `comparison` 채움
 - **v0.22 (12/20)** "나도 같은 실패" 검색 API 구현 반영(11장): URI 끝 `/`, 응답을 FeedItem + `similarity`·`solvedInVersionId`로, `method`(meaning/text) 추가, 상위 30개 · 요청 제한 · 글자 비교 대신 규칙, POST는 내 기록만(같은 메뉴), 페이지당 1개
 - **v0.21 (12/20)** 대시보드 응답에 `recentVersion` 추가(15장): 메인 홈 '최근 남긴 기록' 카드용 가장 최근 버전(바뀐 점·첫 사진·결과·분석 여부)
 - **v0.20 (12/20)** 분석 결과에 `photos` 추가(8-1): AI가 함께 본 사진. 분석 입력 사진 수를 실제 동작에 맞춰 최대 3장 → 앞 2장으로 고침
