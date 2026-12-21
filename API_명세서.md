@@ -423,10 +423,12 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
 | POST | `/chat/sessions/` | 새 대화 시작. 내 버전 화면에서 열면 `versionId`를 보내 "굽는 중" 모드(그 글 정보 자동 포함, 3문장 이내 답변) | `{ versionId?: 101 }` | 201 `{ sessionId, versionId, createdAt }` | ✅ |
-| GET | `/chat/sessions/` | 내 대화 목록 (최근에 이야기한 순) | `?page&size` | `{ items: [{ sessionId, title, versionId, lastMessageAt }], page, size, total }` | ✅ |
+| GET | `/chat/sessions/` | 내 대화 목록 (최근에 이야기한 순). `saved=true`면 저장한 대화만(저장한 순) | `?page&size&saved` | `{ items: [{ sessionId, title, versionId, lastMessageAt, summary, savedAt }], page, size, total }` | ✅ |
 | GET | `/chat/sessions/{sessionId}/messages/` | 대화 기록 (오래된 순) | `?page&size` | `{ items: [{ messageId, role: "user"\|"assistant", content, sources, createdAt }], page, size, total }` | ✅ 본인 |
 | POST | `/chat/sessions/{sessionId}/messages/` | 메시지 전송 → **SSE 스트림** 응답 | `{ content: "지금 윗면이 갈라지는데 온도 낮출까?" }` | `text/event-stream` (아래) | ✅ 본인 |
 | DELETE | `/chat/sessions/{sessionId}/` | 대화 삭제 (메시지도 함께) | - | 204 | ✅ 본인 |
+| POST | `/chat/sessions/{sessionId}/save/` | 대화 저장: AI가 2~3문장으로 요약해 대시보드에 남김 (OVENOTE-161) | - | 200 `ChatSaved` | ✅ 본인 |
+| DELETE | `/chat/sessions/{sessionId}/save/` | 저장 취소(대시보드에서 빼기). 대화는 지우지 않음 | - | 204 | ✅ 본인 |
 
 ```
 // SSE 응답 형식
@@ -461,6 +463,21 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
   - 400: `content` 누락·길이 초과 (필드 에러)
 - 도구 호출(OVENOTE-106·107): AI가 고르면 서버가 `search_baking_knowledge`(지식 검색) · `get_my_bake_history`(내 지난 기록) · `get_my_version_detail`(내 버전 상세) · `get_current_weather`(날씨)를 실행하고 다시 물어요(최대 2라운드). 쓴 도구는 `usedTools`, 지식 검색으로 찾은 자료는 `sources`에 담겨요. 도구를 쓰지 않은 답은 둘 다 `[]`
 - 사진 첨부는 미정이라 요청에 넣지 않음(추가 시 `imageId` 1장, detail low)
+
+> 대화 저장 (OVENOTE-161, 12/21 결정):
+> - 챗봇 화면을 **나가면 대화가 초기화**돼요(화면이 지난 대화를 다시 불러오지 않음). 남기고 싶으면 **저장**하고, 저장한 대화만 요약과 함께 대시보드(15장 `savedChats`)에 보여요
+> - 저장하지 않은 대화도 서버에서는 지우지 않아요. 1일 제한을 **저장된 답 수**로 세기 때문(지우면 나갔다 들어와 제한을 피할 수 있음)
+> - 요약: GMS 1회(`feature: "summary"`, 실패 시 1회 재시도). 대화의 마지막 30개 메시지(각 400자까지)를 보내고, 답은 `{ title(20자 안으로 요청, 40자까지 저장), summary(2~3문장, 300자까지) }`. 저장하면 `title`이 AI가 정한 주제로 바뀜. `LLM_MOCK`이면 GMS 없이 `[테스트 요약]`
+> - 저장한 뒤 새 메시지가 없으면 AI를 다시 부르지 않고 저장된 요약을 그대로 줘요. 새 메시지가 있으면 다시 요약해 덮어써요
+> - 요청 제한: 버전 분석과 같은 `ai_analysis` 10회/분
+> - 에러: 404 `CHAT_SESSION_NOT_FOUND`(없는·남의 대화), 400 `CHAT_EMPTY`(메시지가 없음), 409 `CHAT_SAVE_IN_PROGRESS`(같은 대화 저장 중), 502 `LLM_ERROR`(요약 실패, 저장 안 함)
+
+```json
+// ChatSaved
+{ "sessionId": 31, "title": "마카롱 피에가 안 생길 때",
+  "summary": "피에가 안 생겨 건조 시간을 물었고, 몽실이는 30분에서 50분으로 늘려 보라고 했어요. 다음에는 오븐 온도를 150℃로 유지해 볼 거예요.",
+  "versionId": 101, "messageCount": 6, "savedAt": "2026-12-21T11:40:00+09:00" }
+```
 
 ## 15. 대시보드 (2순위)
 
@@ -513,9 +530,13 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
     "changes": [{ "field": "ingredient", "label": "설탕", "before": 80, "after": 70, "unit": "g" }],
     "isPublic": false, "hasAnalysis": true,
     "createdAt": "2026-12-12T20:10:00+09:00"
-  }
+  },
+  "savedChats": [ /* 최근 저장한 몽실이 대화 3개, 14장 ChatSaved 형식 */ ],
+  "savedChatCount": 5
 }
 ```
+
+- `savedChats`(OVENOTE-161): 최근 **저장한** 챗봇 대화 3개(저장한 순). 전체는 `GET /chat/sessions/?saved=true`. `savedChatCount`는 저장한 대화 전체 수
 
 - `recentVersion`: 내 버전 중 **가장 최근에 쓴 것**(비공개 포함). `changes`는 같은 페이지의 **바로 앞 버전**(비공개 포함) 대비이며 형식·순서는 16장 `RecipeChange`와 같음. 첫 버전이면 `[]`. `hasAnalysis`는 저장된 AI 분석(8-1)이 있는지
 - `values`는 `versionNos`와 같은 순서이고, 그 버전에 없는 재료는 `null`
@@ -591,6 +612,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.24 (12/21)** 챗봇 대화 저장(14장): 화면을 나가면 대화 초기화, `POST·DELETE /chat/sessions/{id}/save/`(AI 요약), 목록에 `summary`·`savedAt`·`?saved=true`. 대시보드에 `savedChats`·`savedChatCount`(15장)
 - **v0.23 (12/20)** AI 비교 분석 API 구현 반영(8-2): 검사 순서, 재비교는 버전 id 집합으로 판단, `canRecompare`는 주인에게만, `COMPARISON_NOT_FOUND`·`ANALYSIS_IN_PROGRESS`·`LLM_ERROR`, 응답에 `promptVersion`, PageDetail `comparison` 채움
 - **v0.22 (12/20)** "나도 같은 실패" 검색 API 구현 반영(11장): URI 끝 `/`, 응답을 FeedItem + `similarity`·`solvedInVersionId`로, `method`(meaning/text) 추가, 상위 30개 · 요청 제한 · 글자 비교 대신 규칙, POST는 내 기록만(같은 메뉴), 페이지당 1개
 - **v0.21 (12/20)** 대시보드 응답에 `recentVersion` 추가(15장): 메인 홈 '최근 남긴 기록' 카드용 가장 최근 버전(바뀐 점·첫 사진·결과·분석 여부)

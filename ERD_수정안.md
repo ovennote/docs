@@ -196,6 +196,8 @@ v1은 두 버전(base, target) 비교였지만, 결정사항은 **시리즈의 �
 | | page_id → **version** | ✏️ | `ForeignKey(Version, SET_NULL, null=True, blank=True)` | API `POST /chat/sessions { versionId? }` "굽는 중" 모드. 본인 버전만 |
 | | title | 🆕 | `CharField(max_length=100, blank=True)` | 대화 목록 표시용(첫 질문 앞부분) |
 | | created_at / last_message_at | 🆕 last_message_at | `DateTimeField` | 목록 정렬 |
+| | summary | 🆕 | `TextField(blank=True)` | 저장한 대화의 AI 요약 (OVENOTE-161) |
+| | saved_at | 🆕 | `DateTimeField(null=True, blank=True)` | 저장 여부·시각. null이면 저장 안 함(화면에선 초기화, 서버엔 남음) |
 | ChatMessage | session | | `ForeignKey(ChatSession, CASCADE, related_name="messages")` | |
 | | role | ✏️ ai → assistant | `CharField(choices=[user, assistant])` | API 표기 |
 | | content | | `TextField()` | |
@@ -212,7 +214,7 @@ NF03 "사용자별 일일 AI 요청 횟수 제한"을 세는 곳. 크레딧 소�
 | 필드 | Django 타입 | 비고 |
 |---|---|---|
 | user | `ForeignKey(User, SET_NULL, null=True)` | |
-| feature | `CharField(max_length=12, choices=[analysis, question, comparison, chat, embed])` | |
+| feature | `CharField(max_length=12, choices=[analysis, question, comparison, chat, embed, summary])` | |
 | model | `CharField(max_length=50)` | |
 | input_tokens / output_tokens | `PositiveIntegerField()` | |
 | credits | `DecimalField(max_digits=8, decimal_places=3)` | |
