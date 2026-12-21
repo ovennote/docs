@@ -237,9 +237,11 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 - 개발용 목 모드: 서버 환경변수 `LLM_MOCK=result`(항상 결과) / `question`(처음엔 되묻기, 답변 뒤 결과) → GMS를 부르지 않고 `[테스트 응답]` 고정 응답, `model: "mock"`
 
 ```json
-// AnalysisResult (type=result, 저장·고정 표시. 화면에는 cause 1줄 + improvements 1~2줄 = 최대 3줄)
+// AnalysisResult (type=result, 저장·고정 표시. 화면은 summary 한 문단, 근거(sources·photos)는 접어서)
 {
   "analysisId": 900, "versionId": 101, "type": "result",
+  "summary": "습도 65%에서 건조 30분이 짧아 표면 막이 안 생겨 피에가 형성되지 않음. 다음번에는 ‘건조 시간을 30분 → 45~60분으로 늘리기’부터 바꿔서 해 보고, 그래도 아쉬우면 ‘오븐 실제 온도가 160℃이므로 표기 온도를 150 → 140℃로 낮추기’도 해 보는 걸 추천드려요!",
+                                                      // 원인 + 다음 시도를 이은 한 문단 (OVENOTE-170). 서버가 cause·improvements·isGuess로 만듦
   "cause": "습도 65%에서 건조 30분이 짧아 표면 막이 안 생겨 피에가 형성되지 않음",
   "improvements": [
     "건조 시간을 30분 → 45~60분으로 늘리기",
@@ -665,6 +667,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.28 (12/21)** 버전 분석 결과(8-1 `AnalysisResult`)에 `summary` 추가: 원인 + 다음 시도 제안을 "…것 같아요. 다음번에는 ‘…’, 이렇게 바꿔서 해 보는 걸 추천드려요!" 한 문단으로. AI가 따로 쓰지 않고 검문소를 통과해 저장된 `cause`·`improvements`로 서버가 만들어 이미 저장된 분석에도 붙음. 개선 방법 2개면 "‘A’부터 … 그래도 아쉬우면 ‘B’도", 없으면 같은 조건으로 한 번 더, `isGuess`면 "기록만으로는 확실하지 않지만, "으로 시작 (OVENOTE-170·171)
 - **v0.27 (12/21)** 대시보드 개편(15장): `overview`(진행 상태·평균 별점·최근 6개월 기록·자주 만난 증상·자주 바꾼 조건·받은 반응·레시피북 요약), `pages[].latestVersionId·latestRating` 추가. 페이지 상세(5장)에 `ingredientChanges` 추가 — 목표 달성도·배합 변화는 노트 상세에서 봄 (OVENOTE-168·169)
 - **v0.26 (12/21)** 피드 대분류 필터(10장): `GET /feed/?category=제과|제빵`. 화면은 대분류(제과·제빵) → 중분류(메뉴) → 소분류(증상)로 단계별로 고르고, 전체·팔로잉은 상단 메뉴 '레시피 탐색'의 서브 메뉴에서 고름 (OVENOTE-166·167)
 - **v0.25 (12/21)** 대화로 기록하기(14장): `GET /chat/sessions/{id}/`, `POST /chat/sessions/{id}/record-draft/` — 대화에서 정한 바꿀 값을 기준 버전과 비교해 제안(저장·자동 적용 안 함). LlmUsage `feature: "draft"`
