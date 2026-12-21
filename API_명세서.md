@@ -147,6 +147,7 @@
     { "versionId": 101, "versionNo": 1, "isPublic": true, "thumbnailUrl": "...", "rating": 2, "createdAt": "..." },
     { "versionId": 102, "versionNo": 2, "isPublic": false, "thumbnailUrl": "...", "rating": 5, "createdAt": "..." }
   ],
+  "ingredientChanges": { "versionNos": [1, 2], "rows": [ ... ] },  // 버전별 재료 배합 변화(15장과 같은 형식). 보는 사람에게 보이는 버전만 (OVENOTE-168)
   "comparison": { ... }               // 저장된 비교 분석(8-2 형식). 없거나 남에게 비공개면 null
 }
 ```
@@ -508,7 +509,9 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/dashboard/?pageId=12` | 통계 카드 + 페이지별 기록 + 한 페이지의 목표 달성도 그래프·재료 배합 변화표 | query `pageId?` (없으면 가장 최근에 구운 페이지) | 아래 | ✅ |
+| GET | `/dashboard/?pageId=12` | 통계 카드 + 내 베이킹 전체 현황(`overview`) + 페이지별 기록 (+ 한 페이지의 그래프·배합표 `focus`) | query `pageId?` (없으면 가장 최근에 구운 페이지) | 아래 | ✅ |
+
+> **12/21 개편 (OVENOTE-168·169):** 대시보드 화면은 노트 하나가 아니라 **사용자 전체 현황**을 보여 줘요(`overview`). 목표 달성도 그래프·재료 배합 변화표는 **노트(페이지) 상세**로 옮겨, 5장 `PageDetail.versions[].rating`·`ingredientChanges`로 그려요. `focus`·`pageId`는 호환을 위해 남겨 두었지만 화면은 더 이상 쓰지 않아요.
 
 ```json
 {
@@ -522,8 +525,31 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
   "pages": [                   // 페이지별 기록, 마지막으로 구운 순
     { "pageId": 12, "title": "초코칩 쿠키", "menu": { "menuId": 3, "name": "초코칩 쿠키" },
       "status": "ing", "versionCount": 3, "overcome": false,
-      "lastBakedAt": "2026-12-12T20:10:00+09:00" }   // 버전이 없으면 페이지 생성 시각
+      "lastBakedAt": "2026-12-12T20:10:00+09:00",   // 버전이 없으면 페이지 생성 시각
+      "latestVersionId": 103, "latestRating": 4 }    // 가장 최근 버전과 그 별점, 없으면 null (OVENOTE-168)
   ],
+  "overview": {                // 내 베이킹 전체 현황 (OVENOTE-168)
+    "inProgressCount": 4, "doneCount": 2,          // 페이지 진행 상태
+    "averageRating": 3.6, "ratedCount": 20,       // 내 모든 버전 별점 평균(소수 첫째 자리), 없으면 null
+    "analyzedVersionCount": 9,                     // AI 분석을 받은 버전 수
+    "activity": [                                  // 이번 달 포함 최근 6개월(KST), 오래된 달부터
+      { "month": "2026-07", "versionCount": 0, "averageRating": null },
+      { "month": "2026-12", "versionCount": 14, "averageRating": 3.9 }
+    ],
+    "symptoms": [                                  // 자주 만난 증상 5개 (고른 버전 수 순)
+      { "symptomId": 4, "name": "윗면 울퉁불퉁", "menuName": "마카롱", "count": 5, "resolved": false }
+    ],
+    "changes": {                                   // 내가 자주 바꾼 조건
+      "comparedCount": 18,                         // 같은 페이지 안 이웃한 버전 쌍 수
+      "items": [{ "field": "ingredient", "label": "재료 양", "count": 9 },
+                { "field": "ovenTemp", "label": "온도", "count": 7 }]
+    },
+    "reactions": { "publicVersionCount": 15, "likesReceived": 12, "commentsReceived": 4,
+                   "bookmarksReceived": 3, "followerCount": 2, "followingCount": 5 },
+    "recipeBook": { "count": 7, "recent": [        // 레시피북에 담은 남의 페이지(지금 볼 수 있는 것만), 최근 3개
+      { "pageId": 30, "title": "유정님 마카롱", "menu": { "menuId": 1, "name": "마카롱" },
+        "author": { "userId": 5, "nickname": "유정", "profileImageUrl": null } } ] }
+  },
   "focus": {                   // 페이지가 하나도 없으면 null
     "pageId": 12, "title": "초코칩 쿠키", "menu": { "menuId": 3, "name": "초코칩 쿠키" },
     "goal": "쫀득한 식감",
@@ -559,6 +585,10 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 }
 ```
 
+- `overview`(OVENOTE-168):
+  - `symptoms[].resolved`: 그 증상이 나온 모든 페이지에서 **가장 최근 버전에는 더 이상 없으면** `true`(극복)
+  - `changes`: 이웃한 두 버전마다 `recentVersion.changes`와 같은 규칙으로 바뀐 값을 구해, 온도·굽기 시간·휴지·발효 시간·재료 양 묶음별로 **바뀐 쌍 수**를 셈(한 쌍에서 재료가 3개 바뀌어도 1번). 한 번도 안 바꾼 묶음은 뺌
+  - `reactions`: 내가 누른 좋아요·내가 단 댓글은 빼고 셈
 - `savedChats`(OVENOTE-161): 최근 **저장한** 챗봇 대화 3개(저장한 순). 전체는 `GET /chat/sessions/?saved=true`. `savedChatCount`는 저장한 대화 전체 수
 
 - `recentVersion`: 내 버전 중 **가장 최근에 쓴 것**(비공개 포함). `changes`는 같은 페이지의 **바로 앞 버전**(비공개 포함) 대비이며 형식·순서는 16장 `RecipeChange`와 같음. 첫 버전이면 `[]`. `hasAnalysis`는 저장된 AI 분석(8-1)이 있는지
@@ -635,6 +665,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.27 (12/21)** 대시보드 개편(15장): `overview`(진행 상태·평균 별점·최근 6개월 기록·자주 만난 증상·자주 바꾼 조건·받은 반응·레시피북 요약), `pages[].latestVersionId·latestRating` 추가. 페이지 상세(5장)에 `ingredientChanges` 추가 — 목표 달성도·배합 변화는 노트 상세에서 봄 (OVENOTE-168·169)
 - **v0.26 (12/21)** 피드 대분류 필터(10장): `GET /feed/?category=제과|제빵`. 화면은 대분류(제과·제빵) → 중분류(메뉴) → 소분류(증상)로 단계별로 고르고, 전체·팔로잉은 상단 메뉴 '레시피 탐색'의 서브 메뉴에서 고름 (OVENOTE-166·167)
 - **v0.25 (12/21)** 대화로 기록하기(14장): `GET /chat/sessions/{id}/`, `POST /chat/sessions/{id}/record-draft/` — 대화에서 정한 바꿀 값을 기준 버전과 비교해 제안(저장·자동 적용 안 함). LlmUsage `feature: "draft"`
 - **v0.24 (12/21)** 챗봇 대화 저장(14장): 화면을 나가면 대화 초기화, `POST·DELETE /chat/sessions/{id}/save/`(AI 요약), 목록에 `summary`·`savedAt`·`?saved=true`. 대시보드에 `savedChats`·`savedChatCount`(15장)
