@@ -328,7 +328,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/feed/?type=all&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고 | query + `page,size` | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
+| GET | `/feed/?type=all&category=제과&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고 | query + `page,size` | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
 | POST | `/versions/{versionId}/likes/` | 하트. 이미 눌렀어도 200 | - | `{ isLiked: true, likeCount }` | ✅ |
 | DELETE | `/versions/{versionId}/likes/` | 하트 취소. 안 눌렀어도 200 | - | `{ isLiked: false, likeCount }` | ✅ |
 | GET | `/versions/{versionId}/comments/` | 댓글 목록 (오래된 순) | `?page&size` | `{ items: [Comment], page, size, total }` | ⭕ |
@@ -342,7 +342,8 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 |---|---|---|
 | `type` | `all`(기본) \| `following` | `following`은 로그인 필요(없으면 401 `AUTH_REQUIRED`), 내가 팔로우한 사람의 글만 |
 | `sort` | `latest`(기본) \| `popular` | `popular` = 하트 많은 순, 같으면 최신순 |
-| `menuId` | 정수 | 메뉴 칩 필터 |
+| `category` | `제과` \| `제빵` | 대분류 필터(OVENOTE-166). 메뉴를 고르지 않아도 그 분류의 기록만. `menuId`와 함께 오면 둘 다 맞아야 함. 다른 값은 400 |
+| `menuId` | 정수 | 메뉴(중분류) 필터 |
 | `symptomIds` | `3,5` | 증상 태그 중 **하나라도** 붙은 버전 (최대 30개) |
 | `q` | 50자 이내 | 페이지 제목·메뉴 이름·증상 태그 이름·증상 설명 부분 검색 |
 
@@ -634,6 +635,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.26 (12/21)** 피드 대분류 필터(10장): `GET /feed/?category=제과|제빵`. 화면은 대분류(제과·제빵) → 중분류(메뉴) → 소분류(증상)로 단계별로 고르고, 전체·팔로잉은 상단 메뉴 '레시피 탐색'의 서브 메뉴에서 고름 (OVENOTE-166·167)
 - **v0.25 (12/21)** 대화로 기록하기(14장): `GET /chat/sessions/{id}/`, `POST /chat/sessions/{id}/record-draft/` — 대화에서 정한 바꿀 값을 기준 버전과 비교해 제안(저장·자동 적용 안 함). LlmUsage `feature: "draft"`
 - **v0.24 (12/21)** 챗봇 대화 저장(14장): 화면을 나가면 대화 초기화, `POST·DELETE /chat/sessions/{id}/save/`(AI 요약), 목록에 `summary`·`savedAt`·`?saved=true`. 대시보드에 `savedChats`·`savedChatCount`(15장)
 - **v0.23 (12/20)** AI 비교 분석 API 구현 반영(8-2): 검사 순서, 재비교는 버전 id 집합으로 판단, `canRecompare`는 주인에게만, `COMPARISON_NOT_FOUND`·`ANALYSIS_IN_PROGRESS`·`LLM_ERROR`, 응답에 `promptVersion`, PageDetail `comparison` 채움
