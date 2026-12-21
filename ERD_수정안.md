@@ -214,7 +214,7 @@ NF03 "사용자별 일일 AI 요청 횟수 제한"을 세는 곳. 크레딧 소�
 | 필드 | Django 타입 | 비고 |
 |---|---|---|
 | user | `ForeignKey(User, SET_NULL, null=True)` | |
-| feature | `CharField(max_length=12, choices=[analysis, question, comparison, chat, embed, summary])` | |
+| feature | `CharField(max_length=12, choices=[analysis, question, comparison, chat, embed, summary, draft])` | `draft`: 대화로 기록하기 값 제안 (OVENOTE-164) |
 | model | `CharField(max_length=50)` | |
 | input_tokens / output_tokens | `PositiveIntegerField()` | |
 | credits | `DecimalField(max_digits=8, decimal_places=3)` | |

@@ -426,9 +426,11 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 | GET | `/chat/sessions/` | 내 대화 목록 (최근에 이야기한 순). `saved=true`면 저장한 대화만(저장한 순) | `?page&size&saved` | `{ items: [{ sessionId, title, versionId, lastMessageAt, summary, savedAt }], page, size, total }` | ✅ |
 | GET | `/chat/sessions/{sessionId}/messages/` | 대화 기록 (오래된 순) | `?page&size` | `{ items: [{ messageId, role: "user"\|"assistant", content, sources, createdAt }], page, size, total }` | ✅ 본인 |
 | POST | `/chat/sessions/{sessionId}/messages/` | 메시지 전송 → **SSE 스트림** 응답 | `{ content: "지금 윗면이 갈라지는데 온도 낮출까?" }` | `text/event-stream` (아래) | ✅ 본인 |
+| GET | `/chat/sessions/{sessionId}/` | 대화 1개 (목록 한 줄과 같은 모양). 기록 화면이 저장한 요약을 다시 읽을 때 (OVENOTE-164) | - | 200 `{ sessionId, title, versionId, lastMessageAt, summary, savedAt }` | ✅ 본인 |
 | DELETE | `/chat/sessions/{sessionId}/` | 대화 삭제 (메시지도 함께) | - | 204 | ✅ 본인 |
 | POST | `/chat/sessions/{sessionId}/save/` | 대화 저장: AI가 2~3문장으로 요약해 대시보드에 남김 (OVENOTE-161) | - | 200 `ChatSaved` | ✅ 본인 |
 | DELETE | `/chat/sessions/{sessionId}/save/` | 저장 취소(대시보드에서 빼기). 대화는 지우지 않음 | - | 204 | ✅ 본인 |
+| POST | `/chat/sessions/{sessionId}/record-draft/` | 대화로 기록하기: 대화에서 정한 바꿀 값(굽기·재료)을 기준 버전과 비교해 제안 (OVENOTE-164) | `{ pageId?: 12 }` | 200 `ChatDraft` | ✅ 본인 |
 
 ```
 // SSE 응답 형식
@@ -477,6 +479,26 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 { "sessionId": 31, "title": "마카롱 피에가 안 생길 때",
   "summary": "피에가 안 생겨 건조 시간을 물었고, 몽실이는 30분에서 50분으로 늘려 보라고 했어요. 다음에는 오븐 온도를 150℃로 유지해 볼 거예요.",
   "versionId": 101, "messageCount": 6, "savedAt": "2026-12-21T11:40:00+09:00" }
+```
+
+> 대화로 기록하기 (OVENOTE-164·165, 12/21 결정):
+> - 챗봇 화면의 [이 대화로 기록하기] → 화면이 대화를 먼저 저장(`save/`)하고 새 버전 작성 화면으로 넘어가요. 작성 화면은 요약을 보여 주고 이 API로 **바꿔 볼 값 제안**을 받아요
+> - 제안은 **저장하지 않고, 입력칸에 바로 넣지도 않아요.** 화면이 "이전 값 → 바꿀 값 + 이유"로 보여 주고, 사용자가 눌러야 칸에 들어가요(AI가 숫자를 잘못 뽑아도 기록이 틀어지지 않게)
+> - 기준 버전: `pageId` 페이지의 최근 버전(내 페이지만, 버전이 없으면 `null` = 첫 기록). `pageId`를 빼면 대화가 보던 버전(`versionId`)
+> - GMS 1회(`feature: "draft"`, 실패 시 1회 재시도). 기준 버전의 굽기·재료 + 대화 마지막 30개 메시지를 보내요. 대화에 숫자로 나온 값만 고르게 하고, 서버가 다시 검사해요: 범위(버전 작성과 같음: 온도 1~300, 굽기 1~600분, 휴지 0~1440분, 휴지 종류 `휴지`·`발효`·`건조`, 재료 양 0~100000)를 벗어나거나 기준과 같은 값은 버리고, 최대 10개
+> - 재료 단위를 빼먹으면 기준 버전의 단위를 그대로 써요. 기준에 없는 재료는 `before: null`(새 재료)
+> - 같은 대화(마지막 메시지)·같은 기준 버전(수정 시각까지)이면 24시간 동안 AI를 다시 부르지 않아요. `LLM_MOCK`이면 GMS 없이 `[테스트 제안]`(온도 −10℃, 휴지 +30분, 첫 재료 −10%)
+> - 요청 제한: `ai_analysis` 10회/분
+> - 에러: 404 `CHAT_SESSION_NOT_FOUND`, 404 `PAGE_NOT_FOUND`, 403 `NOT_PAGE_OWNER`(남의 페이지), 400 `CHAT_EMPTY`(메시지가 없음), 409 `CHAT_DRAFT_IN_PROGRESS`(같은 대화 제안 중), 502 `LLM_ERROR`(제안 실패 → 화면은 직접 적게 안내)
+
+```json
+// ChatDraft. kind=bake면 field는 ovenTemp·bakeMinutes·restMinutes·restType, kind=ingredient면 field = 재료 이름
+{ "sessionId": 31, "baseVersionId": 101, "baseVersionNo": 2,
+  "suggestions": [
+    { "kind": "bake", "field": "ovenTemp", "label": "굽기 온도", "unit": "℃", "before": 175, "beforeUnit": "℃", "after": 165, "reason": "퍼짐을 줄이려고 낮춰요" },
+    { "kind": "bake", "field": "restType", "label": "휴지 종류", "unit": "", "before": null, "beforeUnit": "", "after": "휴지", "reason": "버터를 굳혀요" },
+    { "kind": "ingredient", "field": "버터", "label": "버터", "unit": "g", "before": 100, "beforeUnit": "g", "after": 90, "reason": "조금 줄여요" }
+  ] }
 ```
 
 ## 15. 대시보드 (2순위)
@@ -612,6 +634,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.25 (12/21)** 대화로 기록하기(14장): `GET /chat/sessions/{id}/`, `POST /chat/sessions/{id}/record-draft/` — 대화에서 정한 바꿀 값을 기준 버전과 비교해 제안(저장·자동 적용 안 함). LlmUsage `feature: "draft"`
 - **v0.24 (12/21)** 챗봇 대화 저장(14장): 화면을 나가면 대화 초기화, `POST·DELETE /chat/sessions/{id}/save/`(AI 요약), 목록에 `summary`·`savedAt`·`?saved=true`. 대시보드에 `savedChats`·`savedChatCount`(15장)
 - **v0.23 (12/20)** AI 비교 분석 API 구현 반영(8-2): 검사 순서, 재비교는 버전 id 집합으로 판단, `canRecompare`는 주인에게만, `COMPARISON_NOT_FOUND`·`ANALYSIS_IN_PROGRESS`·`LLM_ERROR`, 응답에 `promptVersion`, PageDetail `comparison` 채움
 - **v0.22 (12/20)** "나도 같은 실패" 검색 API 구현 반영(11장): URI 끝 `/`, 응답을 FeedItem + `similarity`·`solvedInVersionId`로, `method`(meaning/text) 추가, 상위 30개 · 요청 제한 · 글자 비교 대신 규칙, POST는 내 기록만(같은 메뉴), 페이지당 1개
