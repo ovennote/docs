@@ -68,7 +68,7 @@
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/menus/` | 메뉴 목록 (마카롱, 식빵, 쿠키…) | - | `[{ menuId, name, imageUrl }]` | ❌ |
+| GET | `/menus/` | 메뉴 목록 (마카롱, 식빵, 쿠키…). 분류표 순서(대분류 → 중분류 → 메뉴)로 41개 | - | `[{ menuId, name, category: "제과"\|"제빵"\|"기타", group: "쿠키·구움과자", imageUrl }]` | ❌ |
 | GET | `/menus/{menuId}/symptoms/` | 메뉴별 실패 증상 태그 | - | `[{ symptomId, name: "피에 없음", description }]` | ❌ |
 | GET | `/symptoms/` | 모든 메뉴의 증상 태그 (피드 '전체 메뉴'의 증상 필터용. 같은 이름이 여러 메뉴에 있으니 화면에서 이름으로 묶음) | - | `[{ symptomId, menuId, name }]` | ❌ |
 
@@ -331,7 +331,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/feed/?type=all&category=제과&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고 | query + `page,size` | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
+| GET | `/feed/?type=all&category=제과&group=쿠키·구움과자&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고 | query + `page,size` | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
 | POST | `/versions/{versionId}/likes/` | 하트. 이미 눌렀어도 200 | - | `{ isLiked: true, likeCount }` | ✅ |
 | DELETE | `/versions/{versionId}/likes/` | 하트 취소. 안 눌렀어도 200 | - | `{ isLiked: false, likeCount }` | ✅ |
 | GET | `/versions/{versionId}/comments/` | 댓글 목록 (오래된 순) | `?page&size` | `{ items: [Comment], page, size, total }` | ⭕ |
@@ -345,8 +345,9 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 |---|---|---|
 | `type` | `all`(기본) \| `following` | `following`은 로그인 필요(없으면 401 `AUTH_REQUIRED`), 내가 팔로우한 사람의 글만 |
 | `sort` | `latest`(기본) \| `popular` | `popular` = 하트 많은 순, 같으면 최신순 |
-| `category` | `제과` \| `제빵` | 대분류 필터(OVENOTE-166). 메뉴를 고르지 않아도 그 분류의 기록만. `menuId`와 함께 오면 둘 다 맞아야 함. 다른 값은 400 |
-| `menuId` | 정수 | 메뉴(중분류) 필터 |
+| `category` | `제과` \| `제빵` \| `기타` | 대분류 필터(OVENOTE-166·172). 메뉴를 고르지 않아도 그 분류의 기록만. `group`·`menuId`와 함께 오면 모두 맞아야 함. 다른 값은 400 |
+| `group` | `/menus/`의 `group` | 중분류 필터(OVENOTE-172). 예: `쿠키·구움과자`, `식사빵`. 없는 값이면 빈 결과, 빈 값은 필터 없음 |
+| `menuId` | 정수 | 메뉴(소분류) 필터 |
 | `symptomIds` | `3,5` | 증상 태그 중 **하나라도** 붙은 버전 (최대 30개) |
 | `q` | 50자 이내 | 페이지 제목·메뉴 이름·증상 태그 이름·증상 설명 부분 검색 |
 
@@ -667,6 +668,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.29 (12/21)** 메뉴 분류표(Notion '수정사항'): 대분류(제과·제빵·**기타**) › 중분류 › 메뉴. `GET /menus/`에 `group`(중분류) 추가, 분류표 순서로 41개(팀 시드 22 + 새 메뉴 19: 버터쿠키·다쿠아즈·컵케이크·바게트·단팥빵… · 기타). 새 메뉴는 아직 증상 태그·기본 레시피가 없음. 피드에 `group` 필터, `category`에 `기타` (OVENOTE-172·173)
 - **v0.28 (12/21)** 버전 분석 결과(8-1 `AnalysisResult`)에 `summary` 추가: 원인 + 다음 시도 제안을 "…것 같아요. 다음번에는 ‘…’, 이렇게 바꿔서 해 보는 걸 추천드려요!" 한 문단으로. AI가 따로 쓰지 않고 검문소를 통과해 저장된 `cause`·`improvements`로 서버가 만들어 이미 저장된 분석에도 붙음. 개선 방법 2개면 "‘A’부터 … 그래도 아쉬우면 ‘B’도", 없으면 같은 조건으로 한 번 더, `isGuess`면 "기록만으로는 확실하지 않지만, "으로 시작 (OVENOTE-170·171)
 - **v0.27 (12/21)** 대시보드 개편(15장): `overview`(진행 상태·평균 별점·최근 6개월 기록·자주 만난 증상·자주 바꾼 조건·받은 반응·레시피북 요약), `pages[].latestVersionId·latestRating` 추가. 페이지 상세(5장)에 `ingredientChanges` 추가 — 목표 달성도·배합 변화는 노트 상세에서 봄 (OVENOTE-168·169)
 - **v0.26 (12/21)** 피드 대분류 필터(10장): `GET /feed/?category=제과|제빵`. 화면은 대분류(제과·제빵) → 중분류(메뉴) → 소분류(증상)로 단계별로 고르고, 전체·팔로잉은 상단 메뉴 '레시피 탐색'의 서브 메뉴에서 고름 (OVENOTE-166·167)

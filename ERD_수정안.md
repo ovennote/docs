@@ -51,12 +51,14 @@
 | created_at | | `DateTimeField(auto_now_add=True)` |
 | 제약 | 🆕 | `UniqueConstraint(follower, following)` + `CheckConstraint(~Q(follower=F("following")))` 자기 자신 팔로우 금지 |
 
-## 4. Menu (메뉴) — 시드 22개
+## 4. Menu (메뉴) — 시드 22개 + 분류표 새 메뉴 19개 (OVENOTE-172)
 
 | 필드 | 변경 | Django 타입 | 비고 |
 |---|---|---|---|
 | name | ✏️ unique | `CharField(max_length=30, unique=True)` | |
-| category | 🆕 | `CharField(max_length=10, choices=[("제과","제과"),("제빵","제빵")])` | 시드 `category` |
+| category | 🆕 | `CharField(max_length=10, choices=[("제과","제과"),("제빵","제빵"),("기타","기타")])` | 대분류. 시드 `category`, 분류표가 덮어씀 |
+| group | 🆕 | `CharField(max_length=30, blank=True)` | 중분류 (쿠키·구움과자, 식사빵…). `data/seed/menu_taxonomy.json` (OVENOTE-172) |
+| sort_order | 🆕 | `PositiveIntegerField(default=0)` | 분류표 순서. `Meta.ordering = ["sort_order", "id"]` |
 | aliases | 🆕 | `JSONField(default=list)` | 시드 `aliases`(예: 꼬끄). YouTube 레시피 메뉴 매칭·검색용 |
 | image_url | 🆕 | `URLField(blank=True)` | API `/menus` 응답 `imageUrl` |
 
