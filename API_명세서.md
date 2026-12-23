@@ -255,6 +255,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 - 분석 요청·답변은 사용자당 **10회/분** 제한(GMS 크레딧 보호)
 - `sources`는 RAG로 찾은 참고자료. `id`는 순번(`R1`…), `title`은 본문 앞 40자
 - `photos`(OVENOTE-92): AI가 실제로 함께 본 사진 `[{ imageId, url }]`(버전 사진과 같은 모양). 글의 앞 2장 중 열 수 있었던 것만, 보낸 순서대로. 지금도 글에 남아 있는 사진만 보여 주고, 이 필드가 생기기 전에 한 분석은 `[]`. 사진별 소견(`imageFindings`)은 v0.2에서 빠졌고 사진은 입력으로만 씀
+- `photoSymptoms`(OVENOTE-195): 사진에서만 보인 증상 이름 목록(최대 2개). 이 메뉴 증상 태그 이름 중 사용자가 고르지 않은 것만. 사진이 없거나 따로 보인 게 없으면 `[]`, 이 필드가 생기기 전에 한 분석도 `[]`. 화면은 사진과 함께 '사진에서 보인 증상' 태그로 표시(OVENOTE-97). 원인 문장 끝의 "사진에서는 태그에 없는 '…'도 보여요."는 그대로 둠. 되묻기 뒤 추정 결과에도 유지, `LLM_MOCK`은 사진이 있으면 태그 안 고른 메뉴 증상 1개
 - `recommendations`(OVENOTE-119): 같은 실패를 극복한 남의 공개 글 최대 3개. LLM·임베딩 없이 분석 결과를 저장할 때 계산
   - 후보: 같은 메뉴 · 증상 태그가 하나 이상 겹침 · 공개 버전 · 남의 페이지 · 극복 완료 페이지(공개 버전 중 별 5개)
   - `similarity`(0~1) = 증상 태그 겹침(자카드) 70% + 증상 설명 글자 2-gram 유사도 30%. 페이지당 가장 비슷한 버전 1개
@@ -280,6 +281,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
       "menuName": "마카롱", "symptoms": ["피에 없음"], "similarity": 0.86, "solvedInVersionId": 233 }
   ],
   "photos": [ { "imageId": 501, "url": "https://.../media/versions/2026/12/a1b2.jpg" } ],  // AI가 함께 본 사진 (앞 2장)
+  "photoSymptoms": [ "꼬끄 갈라짐" ],                 // 사진에서만 보인 증상 (태그에 없는 메뉴 증상, 최대 2개)
   "model": "gpt-4o-mini", "promptVersion": "analysis-v1", "createdAt": "..."
 }
 // 되묻기 (type=question, 저장 안 함 → 분석 카드 자리에 질문 + 입력칸 표시)
@@ -695,6 +697,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.37 (12/23)** 버전 분석 결과(8-1 `AnalysisResult`)에 `photoSymptoms` 추가: 사진에서만 보인 증상(태그에 없는 메뉴 증상, 최대 2개). 버전 상세의 `analysis`에도 같이 (OVENOTE-195·97)
 - **v0.36 (12/23)** 기본 레시피 출처 이름 `팀 직접 입력` → `OVENOTE 제공` (4장 예시·`sourceType` 설명). 배포 때 `load_recipes`가 기존 레시피도 갱신 (OVENOTE-193)
 - **v0.35 (12/23)** 페이지 커버 사진 업로드(5장): `POST·DELETE /pages/{pageId}/cover/`(multipart `image`, JPG·PNG 10MB). 커버 우선순위 = 올린 사진 → `coverImageUrl` → 최근 버전 첫 사진 → 메뉴 기본 이미지. PageSummary·PageDetail에 `hasCover`. 레시피북(16장) `coverImageUrl`도 올린 사진을 씀 (OVENOTE-16·70·67·69)
 - **v0.34 (12/23)** 베이킹 취향 설문(3-1장): `GET·PUT /users/me/baking-profile/`, `experience` 4단계 + `interests`(중분류 목록), 빈 값 PUT = 건너뜀, `updatedAt: null` = 아직 안 봄. 탈퇴하면 함께 삭제 (OVENOTE-190·191)

@@ -178,6 +178,8 @@ YouTube 61개 · TheMealDB · 팀 초안 레시피를 한 테이블에 넣고 `s
 | is_guess | 🆕 | `BooleanField(default=False)` | 되묻기 후 근거 부족 → "추정" 표시 |
 | sources | 🆕 | `JSONField(default=list)` | `[{id, title}]` 근거 출처 칩 |
 | recommendations | 🆕 | `JSONField(default=list)` | 같은 실패 극복 글 상위 3개 스냅샷 `[{versionId, similarity}]` (OVENOTE-119). 화면 정보는 조회 때 채움 |
+| photo_ids | 🆕 | `JSONField(default=list)` | AI가 실제로 본 사진 id (앞 2장, OVENOTE-92) |
+| photo_symptoms | 🆕 | `JSONField(default=list)` | 사진에서만 보인 증상 이름(태그에 없는 메뉴 증상, 최대 2개). 응답 `photoSymptoms` (OVENOTE-195) |
 | content_hash | 🆕 | `CharField(max_length=64)` | 분석 입력 해시. **현재 글 해시와 다르면 analysisStale=true** |
 | model / prompt_version | 🆕 | `CharField(max_length=50)` / `CharField(max_length=30)` | |
 | analyzed_at → created_at | ✏️ | `DateTimeField(auto_now=True)` | |
