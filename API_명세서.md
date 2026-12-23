@@ -107,14 +107,14 @@
 // RecipeSummary
 { "recipeId": 1, "menuId": 1, "menuName": "마카롱", "title": "기본 마카롱", "servings": "꼬끄 약 20쌍",
   "ovenTemp": 150, "bakeMinutes": 14, "ingredientCount": 4, "stepCount": 6,
-  "sourceType": "seed", "sourceName": "팀 직접 입력", "imageUrl": "", "verified": false }
+  "sourceType": "seed", "sourceName": "OVENOTE 제공", "imageUrl": "", "verified": false }
 // RecipeDetail = RecipeSummary + 아래 (재료·굽기는 VersionRequest와 같은 모양)
 { "ingredients": [ { "name": "아몬드가루", "amount": 100, "unit": "g" } ],
   "steps": ["아몬드가루와 슈가파우더를 함께 2번 체친다"],
   "bake": { "ovenTemp": 150, "bakeMinutes": 14, "restMinutes": 40, "restType": "건조" },
   "sourceUrl": "" }
 ```
-- `sourceType`: `seed`(팀 직접 입력) · `youtube` · `themealdb`. 화면에 `sourceName`과 `sourceUrl`(영상·원문 링크)로 출처를 꼭 표시(NF07)
+- `sourceType`: `seed`(OVENOTE 제공) · `youtube` · `themealdb`. 화면에 `sourceName`과 `sourceUrl`(영상·원문 링크)로 출처를 꼭 표시(NF07)
 - `menuId`·`menuName`: TheMealDB 레시피는 우리 메뉴와 안 맞으면 `null`
 - `bake`: 굽기 정보가 없는 수집 레시피는 `null`. 값 일부만 `null`일 수도 있음
 - 수집 데이터의 휴지 종류 '냉장'은 '휴지'로, '약간' 같은 양은 `amount: null, unit: "약간"`으로 맞춰 저장 → 그대로 버전 작성에 넣어도 검증 통과
@@ -695,6 +695,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.36 (12/23)** 기본 레시피 출처 이름 `팀 직접 입력` → `OVENOTE 제공` (4장 예시·`sourceType` 설명). 배포 때 `load_recipes`가 기존 레시피도 갱신 (OVENOTE-193)
 - **v0.35 (12/23)** 페이지 커버 사진 업로드(5장): `POST·DELETE /pages/{pageId}/cover/`(multipart `image`, JPG·PNG 10MB). 커버 우선순위 = 올린 사진 → `coverImageUrl` → 최근 버전 첫 사진 → 메뉴 기본 이미지. PageSummary·PageDetail에 `hasCover`. 레시피북(16장) `coverImageUrl`도 올린 사진을 씀 (OVENOTE-16·70·67·69)
 - **v0.34 (12/23)** 베이킹 취향 설문(3-1장): `GET·PUT /users/me/baking-profile/`, `experience` 4단계 + `interests`(중분류 목록), 빈 값 PUT = 건너뜀, `updatedAt: null` = 아직 안 봄. 탈퇴하면 함께 삭제 (OVENOTE-190·191)
 - **v0.33 (12/23)** 탐색 목록 페이지 번호 처리: `GET /feed/`·`GET /recipes/`의 `size` 최대 50 → 90(화면은 30·60·90개씩, 기본 30). 공통 규칙에 `size` 기본·최대값과 범위 밖 `page` 404 명시 (OVENOTE-182·183)
