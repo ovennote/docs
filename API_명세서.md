@@ -6,7 +6,7 @@
 - Base URL: `/api/v1` · 모든 경로는 **끝 슬래시**를 붙임(Django `APPEND_SLASH`, DRF 라우터 기본값). 기획서와 통일
 - 형식: JSON (`Content-Type: application/json`), 사진 업로드만 `multipart/form-data`
 - 인증: JWT. 헤더 `Authorization: Bearer {accessToken}`. 표의 **인증** 열 — ✅ 필수 / ⭕ 선택(로그인 시 추가 정보 포함) / ❌ 불필요
-- 페이지네이션: `?page=1&size=20` → 응답 `{ "items": [...], "page": 1, "size": 20, "total": 132 }`
+- 페이지네이션: `?page=1&size=20` → 응답 `{ "items": [...], "page": 1, "size": 20, "total": 132 }`. `size` 기본 20·최대 50(넘기면 최대값으로), 탐색 목록(`GET /feed/`, `GET /recipes/`)만 최대 90. 범위를 넘는 `page`는 404 (v0.33)
 - 시간: ISO-8601 (`2026-12-11T10:30:00+09:00`)
 - 에러 응답: `{ "code": "POST_NOT_FOUND", "message": "게시글을 찾을 수 없습니다." }`
 - 공통 상태코드: 200 OK / 201 Created / 204 No Content / 400 잘못된 요청 / 401 미인증 / 403 권한 없음(남의 비공개 글 등) / 404 없음 / 409 중복·충돌 / 502 외부 API(LLM·기상청) 실패
@@ -87,7 +87,7 @@
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/recipes/` | 기본 레시피 목록. `menuId`(이 메뉴만), `q`(제목·메뉴 이름·출처 채널명, 50자). 팀 시드 → YouTube → TheMealDB 순 | query + `page,size` | `{ items: [RecipeSummary], page, size, total }` | ❌ |
+| GET | `/recipes/` | 기본 레시피 목록. `menuId`(이 메뉴만), `q`(제목·메뉴 이름·출처 채널명, 50자). 팀 시드 → YouTube → TheMealDB 순. 화면은 한 쪽에 30·60·90개 | query + `page,size`(최대 90) | `{ items: [RecipeSummary], page, size, total }` | ❌ |
 | GET | `/recipes/{recipeId}/` | 기본 레시피 상세 | - | `RecipeDetail` / 404 `RECIPE_NOT_FOUND` | ❌ |
 
 ```json
@@ -341,7 +341,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
-| GET | `/feed/?type=all&category=제과&group=쿠키·구움과자&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고 | query + `page,size` | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
+| GET | `/feed/?type=all&category=제과&group=쿠키·구움과자&menuId=1&symptomIds=3,5&q=퍼짐&sort=latest` | 공개 피드(Figma explore). 아래 쿼리 표 참고. 화면은 한 쪽에 30·60·90개 | query + `page,size`(최대 90) | `{ items: [FeedItem], page, size, total }` | ⭕ (following은 ✅) |
 | POST | `/versions/{versionId}/likes/` | 하트. 이미 눌렀어도 200 | - | `{ isLiked: true, likeCount }` | ✅ |
 | DELETE | `/versions/{versionId}/likes/` | 하트 취소. 안 눌렀어도 200 | - | `{ isLiked: false, likeCount }` | ✅ |
 | GET | `/versions/{versionId}/comments/` | 댓글 목록 (오래된 순) | `?page&size` | `{ items: [Comment], page, size, total }` | ⭕ |
@@ -679,6 +679,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.33 (12/23)** 탐색 목록 페이지 번호 처리: `GET /feed/`·`GET /recipes/`의 `size` 최대 50 → 90(화면은 30·60·90개씩, 기본 30). 공통 규칙에 `size` 기본·최대값과 범위 밖 `page` 404 명시 (OVENOTE-182·183)
 - **v0.32 (12/23)** 기록 결과 3단계(6장 `outcome`: `fail` 실패 / `partial` 잘 됐지만 아쉬움 / `success` 만족). 증상 태그는 `fail`만 필수, `success`는 태그 없이 메모도 선택. 기존 별 5개 기록은 `partial`, 나머지는 `fail`. 성공 기준 = 결과 `success` 또는 별 5개, `firstTryBadge`('한 번에 성공') 추가, 대시보드 `firstTryCount`·`firstTry`. `success`는 AI 분석 안 함(400 `OUTCOME_SUCCESS`) (OVENOTE-179·180)
 - **v0.29 (12/21)** 메뉴 분류표(Notion '수정사항'): 대분류(제과·제빵·**기타**) › 중분류 › 메뉴. `GET /menus/`에 `group`(중분류) 추가, 분류표 순서로 41개(팀 시드 22 + 새 메뉴 19: 버터쿠키·다쿠아즈·컵케이크·바게트·단팥빵… · 기타). 새 메뉴는 아직 증상 태그·기본 레시피가 없음. 피드에 `group` 필터, `category`에 `기타` (OVENOTE-172·173)
 - **v0.31 (12/23)** 증상 태그 보강(4장): 메뉴마다 실패 증상을 더해 6개 이상(166 → 248개) + 메뉴마다 `기타` 태그 41개 = 289개. `기타`는 목록 맨 끝, AI 분석·추천·대시보드 집계에서 제외 (OVENOTE-177·178)
