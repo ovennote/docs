@@ -541,6 +541,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
 |---|---|---|---|---|---|
 | GET | `/dashboard/?pageId=12` | 통계 카드 + 내 베이킹 전체 현황(`overview`) + 페이지별 기록 (+ 한 페이지의 그래프·배합표 `focus`) | query `pageId?` (없으면 가장 최근에 구운 페이지) | 아래 | ✅ |
+| GET | `/users/me/versions/?page=1&size=3` | 내 버전 최신순 — 나의 연구실 '최근 베이킹 기록' (v0.38) | query `page?`·`size?` | `{items: [RecentVersion], page, size, total}` | ✅ |
 
 > **12/21 개편 (OVENOTE-168·169):** 대시보드 화면은 노트 하나가 아니라 **사용자 전체 현황**을 보여 줘요(`overview`). 목표 달성도 그래프·재료 배합 변화표는 **노트(페이지) 상세**로 옮겨, 5장 `PageDetail.versions[].rating`·`ingredientChanges`로 그려요. `focus`·`pageId`는 호환을 위해 남겨 두었지만 화면은 더 이상 쓰지 않아요.
 
@@ -624,6 +625,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 - `savedChats`(OVENOTE-161): 최근 **저장한** 챗봇 대화 3개(저장한 순). 전체는 `GET /chat/sessions/?saved=true`. `savedChatCount`는 저장한 대화 전체 수
 
 - `recentVersion`: 내 버전 중 **가장 최근에 쓴 것**(비공개 포함). `changes`는 같은 페이지의 **바로 앞 버전**(비공개 포함) 대비이며 형식·순서는 16장 `RecipeChange`와 같음. 첫 버전이면 `[]`. `hasAnalysis`는 저장된 AI 분석(8-1)이 있는지
+- `GET /users/me/versions/`(OVENOTE-196): 내 버전 전체를 **쓴 순서 최신 먼저**(비공개 포함) 페이지네이션. 한 줄(`RecentVersion`)은 위 `recentVersion`과 같은 모양이고 `changes`도 같은 규칙(같은 페이지의 바로 앞 **버전 번호** 대비). `thumbnailUrl`은 첫 사진, 없으면 메뉴 기본 이미지. 버전이 없으면 `items: []`
 - `values`는 `versionNos`와 같은 순서이고, 그 버전에 없는 재료는 `null`
 - 재료는 이름(앞뒤 공백·대소문자 무시)으로 맞추고, 처음 나온 이름·순서로 행을 만들어요. 한 버전에 같은 재료가 두 번 있으면 첫 번째만 써요
 - `delta`는 **바로 앞 버전**과 단위가 같고 둘 다 양이 있을 때만 계산, 아니면 `null`
@@ -697,6 +699,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.38 (12/23)** `GET /users/me/versions/` 추가(15장): 나의 연구실 '최근 베이킹 기록'용 내 버전 최신순 목록. 한 줄은 대시보드 `recentVersion`과 같은 모양 (OVENOTE-196·197)
 - **v0.37 (12/23)** 버전 분석 결과(8-1 `AnalysisResult`)에 `photoSymptoms` 추가: 사진에서만 보인 증상(태그에 없는 메뉴 증상, 최대 2개). 버전 상세의 `analysis`에도 같이 (OVENOTE-195·97)
 - **v0.36 (12/23)** 기본 레시피 출처 이름 `팀 직접 입력` → `OVENOTE 제공` (4장 예시·`sourceType` 설명). 배포 때 `load_recipes`가 기존 레시피도 갱신 (OVENOTE-193)
 - **v0.35 (12/23)** 페이지 커버 사진 업로드(5장): `POST·DELETE /pages/{pageId}/cover/`(multipart `image`, JPG·PNG 10MB). 커버 우선순위 = 올린 사진 → `coverImageUrl` → 최근 버전 첫 사진 → 메뉴 기본 이미지. PageSummary·PageDetail에 `hasCover`. 레시피북(16장) `coverImageUrl`도 올린 사진을 씀 (OVENOTE-16·70·67·69)
