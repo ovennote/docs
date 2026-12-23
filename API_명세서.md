@@ -37,7 +37,7 @@
 | GET | `/users/{userId}/pages/` | 해당 유저의 베이킹 페이지 목록 (공개 버전이 1개 이상인 페이지만, 본인은 전체). 최신순 | `?page&size` | `{ items: [PageSummary], page, size, total }` | ⭕ |
 
 - 프로필 응답에 `email`은 없음. `pageCount`는 요청한 사람이 볼 수 있는 페이지 수로, `/users/{userId}/pages/`의 `total`과 같음
-- 남이 보는 목록의 `versionCount`·`overcomeBadge`는 공개 버전만 셈 (비공개 별 5개 버전으로 배지가 붙지 않음)
+- 남이 보는 목록의 `versionCount`·`overcomeBadge`·`firstTryBadge`는 공개 버전만 셈 (비공개 성공 기록으로 배지가 붙지 않음)
 - 없거나 탈퇴(비활성)한 회원은 404 `USER_NOT_FOUND` (2장 팔로우와 같은 기준)
 - 회원 탈퇴 `DELETE /users/me/`: 본문 `{ password }` 필수, 틀리면 400 `WRONG_PASSWORD`(401이 아님: 프론트가 토큰 만료로 오인하지 않게), 사용자당 분에 5번. 탈퇴 = 비활성(`is_active=false`)
   - 지움: 내 베이킹 페이지(버전·사진·AI 분석, 거기 달린 댓글·좋아요·저장까지), 기록에 안 붙인 사진, 내가 누른 좋아요·저장, 팔로우(양쪽), AI 대화, 오븐 메모, 프로필 사진·소개·지역
@@ -149,10 +149,11 @@
   "baseRecipe": { "recipeId": 7, "title": "우유 마카롱", "sourceType": "youtube",
                   "sourceName": "한세 HANSE", "sourceUrl": "https://www.youtube.com/watch?v=..." },  // 기본 레시피로 시작 안 했으면 null
   "forkedFrom": { "versionId": 88, "authorNickname": "유정" },   // 포크 아니면 null
-  "overcomeBadge": true,               // 별 5개 버전이 있으면 서버가 자동으로 true
+  "overcomeBadge": true,               // 성공한 기록(결과 만족 또는 별 5개)이 있으면 서버가 자동으로 true (13장)
+  "firstTryBadge": false,              // 보이는 첫 기록부터 성공이면 true = '한 번에 성공', 아니면 '극복' (13장)
   "versions": [
-    { "versionId": 101, "versionNo": 1, "isPublic": true, "thumbnailUrl": "...", "rating": 2, "createdAt": "..." },
-    { "versionId": 102, "versionNo": 2, "isPublic": false, "thumbnailUrl": "...", "rating": 5, "createdAt": "..." }
+    { "versionId": 101, "versionNo": 1, "isPublic": true, "thumbnailUrl": "...", "outcome": "fail", "rating": 2, "createdAt": "..." },
+    { "versionId": 102, "versionNo": 2, "isPublic": false, "thumbnailUrl": "...", "outcome": "success", "rating": 5, "createdAt": "..." }
   ],
   "ingredientChanges": { "versionNos": [1, 2], "rows": [ ... ] },  // 버전별 재료 배합 변화(15장과 같은 형식). 보는 사람에게 보이는 버전만 (OVENOTE-168)
   "comparison": { ... }               // 저장된 비교 분석(8-2 형식). 없거나 남에게 비공개면 null
@@ -181,8 +182,9 @@
   "bake": { "ovenTemp": 150, "bakeMinutes": 14, "restMinutes": 30, "restType": "건조" },
   "environment": { "temperature": 21.5, "humidity": 65, "source": "KMA" },   // 날씨 API로 채운 뒤 수정하면 source="USER"
   "goal": "쫀득한 꼬끄, 매끈한 윗면, 피에 있음",
-  "symptomIds": [3, 5],                       // 필수, 1개 이상
-  "symptomText": "피에가 안 생기고 속이 비었음", // 필수
+  "outcome": "fail",                         // 결과: fail 실패 / partial 잘 됐지만 아쉬움 / success 만족. 선택, 기본 fail
+  "symptomIds": [3, 5],                       // fail이면 1개 이상 필수, partial이면 선택, success면 비워야 함
+  "symptomText": "피에가 안 생기고 속이 비었음", // 결과 메모. fail·partial이면 필수, success면 선택(잘 된 비결)
   "additionalInfo": null,                   // 되묻기 답변이 붙는 '추가 정보' (직접 수정도 가능)
   "rating": 2,                              // 사용자 자기평가 별점 1~5, 선택(null 가능)
   "imageIds": [501, 502],                   // 최대 5장 (AI 분석에는 앞 3장까지만 사용)
@@ -227,7 +229,8 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 | GET | `/versions/{versionId}/analysis/` | 저장된 분석 조회 | - | `AnalysisResult` (없으면 404) | ⭕ (비공개 글은 본인만) |
 
 - 입력: 레시피·굽기·환경·목표·증상·추가 정보 + **오븐 성향 메모**(실제 온도로 환산) + 사진(앞 2장, 저화질) + 지식자료 RAG. 서버가 자동으로 모음
-- 증상 태그나 서술이 비어 있으면 **400 `SYMPTOM_REQUIRED`**
+- 증상 태그나 서술이 비어 있으면 **400 `SYMPTOM_REQUIRED`** (결과가 `partial`이면 서술만 있으면 됨, 주문서에 "실패 아님"을 적어 큰 변경을 줄임)
+- 결과가 `success`(만족)인 기록은 **400 `OUTCOME_SUCCESS`** (고칠 점이 없어 분석하지 않음)
 - 글 내용 해시(`contentHash`: 레시피·굽기·환경·목표·증상·추가 정보·사진 ID)가 저장된 분석과 같으면 **409 `ANALYSIS_ALREADY_EXISTS`** + 기존 결과 반환 (재생성 X). 응답: `{ code, message, analysis: AnalysisResult }`. 공개 여부·별점 변경은 해시에 안 들어감
 - 같은 버전 분석이 이미 진행 중이면 **409 `ANALYSIS_IN_PROGRESS`** (더블클릭 방지)
 - 되묻기는 **연속 1회까지**. 질문은 최대 3개(현재 프롬프트는 1개만 냄). 답변은 추가 정보 끝에 `AI 질문 답변: 답1 / 답2` 한 줄로 붙음
@@ -424,9 +427,9 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 - 에러: 남의 비공개·없는 버전 404 `VERSION_NOT_FOUND`, 내 버전 400 `CANNOT_FORK_OWN`
 - 원본 버전이 비공개로 바뀌거나 삭제되면 `forkedFrom.versionId`는 `null`(링크만 숨김), `authorNickname`은 가져올 때의 닉네임으로 유지
 
-## 13. 극복 완료 배지 (3순위)
+## 13. 극복 완료 · 한 번에 성공 배지 (3순위)
 
-별도 API 없음. 시리즈에 **별점 5개인 버전이 하나라도 있으면** 서버가 `overcomeBadge=true`로 자동 표시하고, 별점을 내리거나 그 버전을 지우면 자동으로 해제해요. `PageDetail`, `PageSummary`, `FeedItem`, 검색 결과의 `overcomeBadge` 필드로 내려가요.
+별도 API 없음. 시리즈에 **성공한 기록(결과 `success` 또는 별점 5개)이 하나라도 있으면** 서버가 `overcomeBadge=true`로 자동 표시하고, 결과·별점을 바꾸거나 그 버전을 지우면 자동으로 해제해요. 그중 **보이는 첫 기록부터 성공**이면 `firstTryBadge=true`('한 번에 성공'), 실패·아쉬움을 거쳐 성공했으면 `false`('극복 완료'). `PageDetail`, `PageSummary`, `FeedItem`, 레시피북, 검색 결과에 두 필드가 같이 내려가요. 극복 글 추천·'나도 같은 실패' 검색의 '극복한 기록만'도 같은 기준이고, `success` 기록은 실패 글이 아니라서 '나도 같은 실패' 검색 후보에서 빠져요 (OVENOTE-179).
 
 ## 14. 베이킹 챗봇 (2순위)
 
@@ -528,13 +531,14 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
   "stats": {
     "pageCount": 6,            // 베이킹 페이지
     "versionCount": 24,        // 누적 버전 (비공개 포함)
-    "overcomeCount": 3,        // 극복 완료 = 별 5개 버전이 있는 페이지
+    "overcomeCount": 3,        // 성공한 페이지 = 결과 만족 또는 별 5개 기록이 있는 페이지 (한 번에 성공 포함)
+    "firstTryCount": 1,        // 그중 첫 기록부터 성공한 페이지
     "versionsThisMonth": 14,   // KST 기준 이번 달에 쓴 버전
     "versionsLastMonth": 6     // 지난달 → "지난달보다 8번 더 구웠어요"는 프론트가 계산
   },
   "pages": [                   // 페이지별 기록, 마지막으로 구운 순
     { "pageId": 12, "title": "초코칩 쿠키", "menu": { "menuId": 3, "name": "초코칩 쿠키" },
-      "status": "ing", "versionCount": 3, "overcome": false,
+      "status": "ing", "versionCount": 3, "overcome": false, "firstTry": false,
       "lastBakedAt": "2026-12-12T20:10:00+09:00",   // 버전이 없으면 페이지 생성 시각
       "latestVersionId": 103, "latestRating": 4 }    // 가장 최근 버전과 그 별점, 없으면 null (OVENOTE-168)
   ],
@@ -675,6 +679,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.32 (12/23)** 기록 결과 3단계(6장 `outcome`: `fail` 실패 / `partial` 잘 됐지만 아쉬움 / `success` 만족). 증상 태그는 `fail`만 필수, `success`는 태그 없이 메모도 선택. 기존 별 5개 기록은 `partial`, 나머지는 `fail`. 성공 기준 = 결과 `success` 또는 별 5개, `firstTryBadge`('한 번에 성공') 추가, 대시보드 `firstTryCount`·`firstTry`. `success`는 AI 분석 안 함(400 `OUTCOME_SUCCESS`) (OVENOTE-179·180)
 - **v0.29 (12/21)** 메뉴 분류표(Notion '수정사항'): 대분류(제과·제빵·**기타**) › 중분류 › 메뉴. `GET /menus/`에 `group`(중분류) 추가, 분류표 순서로 41개(팀 시드 22 + 새 메뉴 19: 버터쿠키·다쿠아즈·컵케이크·바게트·단팥빵… · 기타). 새 메뉴는 아직 증상 태그·기본 레시피가 없음. 피드에 `group` 필터, `category`에 `기타` (OVENOTE-172·173)
 - **v0.31 (12/23)** 증상 태그 보강(4장): 메뉴마다 실패 증상을 더해 6개 이상(166 → 248개) + 메뉴마다 `기타` 태그 41개 = 289개. `기타`는 목록 맨 끝, AI 분석·추천·대시보드 집계에서 제외 (OVENOTE-177·178)
 - **v0.30 (12/23)** 회원 탈퇴 `DELETE /users/me/` 구현: 비밀번호 확인(틀리면 400 `WRONG_PASSWORD`), 비활성 + 내 기록·반응·대화·오븐 메모 삭제, 이메일·닉네임 비워 재가입 가능, 남의 글 댓글은 '탈퇴한 회원'으로 표시 (OVENOTE-175·176)

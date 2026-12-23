@@ -111,7 +111,7 @@ YouTube 61개 · TheMealDB · 팀 초안 레시피를 한 테이블에 넣고 `s
 | goal | ✏️ 선택 | `CharField(max_length=200, blank=True)` | 목표는 버전마다 따로 있음. 페이지 목표는 선택 (API 미반영 → 추가 필요) |
 | status | | `CharField(max_length=10, choices=[("ing","진행 중"),("done","완료")], default="ing")` | API 미반영 → `PATCH /pages/{id}`에 추가 필요 |
 | created_at / updated_at | 🆕 updated_at | `auto_now_add` / `auto_now` | |
-| ~~극복 배지~~ | 컬럼 없음 | — | 별 5개 버전이 있으면 자동. 쿼리: `annotate(overcome=Exists(Version.objects.filter(page=OuterRef("pk"), rating=5)))` |
+| ~~극복 배지~~ | 컬럼 없음 | — | 성공한 기록(결과 `success` 또는 별 5개)이 있으면 자동, 첫 기록부터 성공이면 '한 번에 성공'. 쿼리: `bakings/outcome.py` `badge_annotations()` (OVENOTE-179) |
 
 ## 8. Version (버전 게시글)
 
@@ -129,7 +129,8 @@ YouTube 61개 · TheMealDB · 팀 초안 레시피를 한 테이블에 넣고 `s
 | humidity | | `FloatField(null=True)` | % |
 | env_source | 🆕 | `CharField(max_length=4, choices=[KMA, USER], default="KMA")` | 날씨 자동값을 사용자가 고쳤는지 |
 | goal | | `CharField(max_length=200, blank=True)` | |
-| symptom_note → **symptom_text** | ✏️ 이름 | `TextField()` | AI 분석 필수 입력 |
+| outcome | 🆕 | `CharField(max_length=7, choices=[fail, partial, success], default="fail")` | 이번 결과 (OVENOTE-179). 증상 태그는 fail만 필수 |
+| symptom_note → **symptom_text** | ✏️ 이름 | `TextField(blank=True)` | 결과 메모. fail·partial은 필수(API 검사), success는 선택 |
 | symptoms | 🆕(M2M 선언) | `ManyToManyField(SymptomTag, through="VersionSymptom")` | |
 | additional_info | 🆕 | `TextField(blank=True)` | 되묻기 답변이 붙는 곳(직접 수정 가능) |
 | rating | 🆕 | `PositiveSmallIntegerField(null=True, blank=True, validators=[1~5])` | 사용자 자기평가 별점. AI 달성도 점수 대체 |
