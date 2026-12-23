@@ -69,6 +69,19 @@
 
 > `tempOffset`: 표기 온도 대비 실제 온도 차(℃). AI 분석 요청 시 서버가 자동으로 프롬프트에 포함.
 
+### 3-1. 베이킹 취향 설문 (OVENOTE-190)
+
+온보딩 1단계에서 받는 베이킹 경험·관심 베이킹. 두 항목 모두 건너뛸 수 있다. 본인만 보고, 공개 프로필에는 나오지 않는다.
+
+| 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
+|---|---|---|---|---|---|
+| GET | `/users/me/baking-profile/` | 내 베이킹 취향 조회. 아직 설문을 보지 않았으면 빈 값 + `updatedAt: null` | - | `{ experience, experienceLabel, interests, updatedAt }` | ✅ |
+| PUT | `/users/me/baking-profile/` | 저장(없으면 생성, 전체 교체). 빈 값으로 보내면 '건너뜀'으로 저장돼 `updatedAt`이 생김 | `{ experience: "regular", interests: ["쿠키·구움과자", "식사빵"] }` | 저장된 값 / 400 없는 `experience`·분류 | ✅ |
+
+- `experience`: `first` 처음이에요 / `some` 몇 번 해 봤어요 / `regular` 꾸준히 굽고 있어요 / `confident` 자신 있어요 / `""` 답하지 않음. `experienceLabel`은 그 화면 문구
+- `interests`: `GET /menus/`의 `group`(중분류) 이름 목록, 최대 20개. 공백·중복은 서버가 정리하고, 없는 분류가 있으면 400
+- `updatedAt: null` = 설문을 한 번도 보지 않음(화면이 홈에서 한 번 안내). AI 반영(추천·분석·챗봇)은 AI 파트 작업
+
 ## 4. 메뉴 · 증상 태그 (필수, 기준 데이터)
 
 | 메서드 | URI | 설명 | 요청 | 응답 | 인증 |
@@ -679,6 +692,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.34 (12/23)** 베이킹 취향 설문(3-1장): `GET·PUT /users/me/baking-profile/`, `experience` 4단계 + `interests`(중분류 목록), 빈 값 PUT = 건너뜀, `updatedAt: null` = 아직 안 봄. 탈퇴하면 함께 삭제 (OVENOTE-190·191)
 - **v0.33 (12/23)** 탐색 목록 페이지 번호 처리: `GET /feed/`·`GET /recipes/`의 `size` 최대 50 → 90(화면은 30·60·90개씩, 기본 30). 공통 규칙에 `size` 기본·최대값과 범위 밖 `page` 404 명시 (OVENOTE-182·183)
 - **v0.32 (12/23)** 기록 결과 3단계(6장 `outcome`: `fail` 실패 / `partial` 잘 됐지만 아쉬움 / `success` 만족). 증상 태그는 `fail`만 필수, `success`는 태그 없이 메모도 선택. 기존 별 5개 기록은 `partial`, 나머지는 `fail`. 성공 기준 = 결과 `success` 또는 별 5개, `firstTryBadge`('한 번에 성공') 추가, 대시보드 `firstTryCount`·`firstTry`. `success`는 AI 분석 안 함(400 `OUTCOME_SUCCESS`) (OVENOTE-179·180)
 - **v0.29 (12/21)** 메뉴 분류표(Notion '수정사항'): 대분류(제과·제빵·**기타**) › 중분류 › 메뉴. `GET /menus/`에 `group`(중분류) 추가, 분류표 순서로 41개(팀 시드 22 + 새 메뉴 19: 버터쿠키·다쿠아즈·컵케이크·바게트·단팥빵… · 기타). 새 메뉴는 아직 증상 태그·기본 레시피가 없음. 피드에 `group` 필터, `category`에 `기타` (OVENOTE-172·173)

@@ -43,6 +43,15 @@
 | memo | | `TextField(blank=True)` | |
 | updated_at | 🆕 | `DateTimeField(auto_now=True)` | API 응답 `updatedAt` |
 
+### 2-1. BakingProfile (베이킹 취향) 🆕 OVENOTE-190
+
+| 필드 | 변경 | Django 타입 | 비고 |
+|---|---|---|---|
+| user | 🆕 | `OneToOneField(User, CASCADE, related_name="baking")` | 행이 있으면 설문을 한 번 본 것(답했거나 건너뜀) |
+| experience | 🆕 | `CharField(max_length=10, choices=first/some/regular/confident, blank=True)` | 베이킹 경험. 빈 값 = 답하지 않음 |
+| interests | 🆕 | `JSONField(default=list, blank=True)` | 관심 있는 베이킹: `Menu.group` 이름 목록 |
+| updated_at | 🆕 | `DateTimeField(auto_now=True)` | API 응답 `updatedAt` |
+
 ## 3. Follow (팔로우)
 
 | 필드 | 변경 | Django 타입 |
