@@ -464,6 +464,7 @@ AI 분석 버튼은 2개이고 따로 동작해요. 모델은 서버 환경변�
 | POST | `/chat/sessions/{sessionId}/save/` | 대화 저장: AI가 2~3문장으로 요약해 대시보드에 남김 (OVENOTE-161) | - | 200 `ChatSaved` | ✅ 본인 |
 | DELETE | `/chat/sessions/{sessionId}/save/` | 저장 취소(대시보드에서 빼기). 대화는 지우지 않음 | - | 204 | ✅ 본인 |
 | POST | `/chat/sessions/{sessionId}/record-draft/` | 대화로 기록하기: 대화에서 정한 바꿀 값(굽기·재료)을 기준 버전과 비교해 제안 (OVENOTE-164) | `{ pageId?: 12 }` | 200 `ChatDraft` | ✅ 본인 |
+| POST | `/chat/sessions/{sessionId}/record-page/` | 대화로 기록할 베이킹 페이지 찾기·만들기: 대화에 나온 메뉴 하나로 진행 중 페이지에 이어 쓰거나 새로 만듦 (OVENOTE-200, v0.39) | `{ menuId?: 1 }` | 200·201 `ChatRecordPage` | ✅ 본인 |
 
 ```
 // SSE 응답 형식
@@ -532,6 +533,20 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
     { "kind": "bake", "field": "restType", "label": "휴지 종류", "unit": "", "before": null, "beforeUnit": "", "after": "휴지", "reason": "버터를 굳혀요" },
     { "kind": "ingredient", "field": "버터", "label": "버터", "unit": "g", "before": 100, "beforeUnit": "g", "after": 90, "reason": "조금 줄여요" }
   ] }
+```
+
+> 대화로 기록할 페이지 (OVENOTE-200·201, 12/23 결정):
+> - 기준 페이지 없이 [이 대화로 기록하기]를 누르면(베이킹 페이지가 없을 때 등) 화면이 대화를 저장한 뒤 이 API로 기록할 페이지를 정하고 바로 새 버전 작성 화면으로 가요
+> - 정하는 순서: `menuId`(사용자가 고른 메뉴) → 대화가 보던 **내** 버전의 페이지 → 대화에 나온 메뉴. AI를 부르지 않고 글자로만 찾아요
+> - 메뉴 찾기: 메뉴 이름·별칭(`Menu.aliases`)을 띄어쓰기 없이 찾아요. 긴 이름 안의 짧은 이름은 따로 세지 않고(바스크 치즈케이크 ⊃ 치즈케이크), 한 글자 이름(슈)은 별칭으로만, `기타`는 찾지 않아요. **내 질문**에서 먼저 찾고 없으면 몽실이 답에서 찾아요. 메뉴가 **하나**일 때만 정해요
+> - 정한 메뉴에 진행 중(`ing`) 페이지가 있으면 최근에 고친 페이지에 이어 써요(200, `created: false`). 없으면 `나의 {메뉴} 연구` 제목으로 새로 만들어요(201). 두 번 눌러도 페이지는 하나
+> - 메뉴를 정하지 못하면 200 `page: null`, `candidates`에 대화에 나온 메뉴(많이 나온 순, 없으면 `[]`). 화면은 메뉴만 고르게 한 뒤 `menuId`를 넣어 다시 불러요
+> - 에러: 404 `CHAT_SESSION_NOT_FOUND`(없는·남의 대화), 400 `menuId`(없는 메뉴, 필드 에러)
+
+```json
+// ChatRecordPage
+{ "sessionId": 31, "created": true, "candidates": [],
+  "page": { "pageId": 12, "title": "나의 마카롱 연구", "menu": { "menuId": 1, "name": "마카롱" } } }
 ```
 
 ## 15. 대시보드 (2순위)
@@ -699,6 +714,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.39 (12/23)** `POST /chat/sessions/{id}/record-page/` 추가(14장): 대화에 나온 메뉴로 기록할 페이지를 찾거나 만들어 [이 대화로 기록하기]가 바로 새 버전 작성으로 이어지게. 메뉴를 못 정하면 후보 메뉴 (OVENOTE-200·201)
 - **v0.38 (12/23)** `GET /users/me/versions/` 추가(15장): 나의 연구실 '최근 베이킹 기록'용 내 버전 최신순 목록. 한 줄은 대시보드 `recentVersion`과 같은 모양 (OVENOTE-196·197)
 - **v0.37 (12/23)** 버전 분석 결과(8-1 `AnalysisResult`)에 `photoSymptoms` 추가: 사진에서만 보인 증상(태그에 없는 메뉴 증상, 최대 2개). 버전 상세의 `analysis`에도 같이 (OVENOTE-195·97)
 - **v0.36 (12/23)** 기본 레시피 출처 이름 `팀 직접 입력` → `OVENOTE 제공` (4장 예시·`sourceType` 설명). 배포 때 `load_recipes`가 기존 레시피도 갱신 (OVENOTE-193)
