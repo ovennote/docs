@@ -5,7 +5,6 @@
 같은 메뉴를 **ver.1 → ver.2 → ver.3**처럼 이어서 기록하면, AI가 실패 원인과 **다음에 바꿀 값**을 알려 주고, 버전끼리 비교해 무엇이 효과가 있었는지 보여 주는 서비스입니다.
 
 - 팀 **오도방정** · SSAFY 16기 서울 5반 관통 프로젝트 (2026-12)
-- 서비스: https://54.180.180.41 (발표 기간 운영, IP 인증서)
 - 저장소: [backend](https://github.com/ovennote/backend) · [frontend](https://github.com/ovennote/frontend) · docs (이 저장소)
 
 ---
