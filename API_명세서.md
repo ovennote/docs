@@ -11,7 +11,7 @@
 - 에러 응답: `{ "code": "POST_NOT_FOUND", "message": "게시글을 찾을 수 없습니다." }`
 - 공통 상태코드: 200 OK / 201 Created / 204 No Content / 400 잘못된 요청 / 401 미인증 / 403 권한 없음(남의 비공개 글 등) / 404 없음 / 409 중복·충돌 / 502 외부 API(LLM·기상청) 실패
 - 비공개 버전은 작성자 본인만 조회 가능. 남이 요청하면 404로 응답(존재 자체를 숨김)
-- 요청 제한(429, 응답 헤더 `Retry-After`): 로그인 10회/분·회원가입 20회/시간·중복 확인 30회/분·토큰 재발급 30회/분(IP당), 사진 올리기 20회/분(사용자당, 버전 사진·프로필 사진 합산). 그 밖의 제한은 각 장에 적음. IP는 nginx가 붙인 실제 접속 IP로 셈(사용자가 보낸 `X-Forwarded-For`는 믿지 않음)
+- 요청 제한(429, 응답 헤더 `Retry-After`): 로그인 10회/분·회원가입 20회/시간·중복 확인 30회/분·토큰 재발급 30회/분(IP당), 사진 올리기 20회/분(사용자당, 버전 사진·프로필 사진·페이지 커버 합산). 그 밖의 제한은 각 장에 적음. IP는 nginx가 붙인 실제 접속 IP로 셈(사용자가 보낸 `X-Forwarded-For`는 믿지 않음)
 - 올린 사진은 서버가 **위치(GPS) 등 EXIF·메타데이터를 지우고** 임의 파일명으로 다시 저장(세로 사진 회전은 픽셀에 반영). 사진 주소(`/media/...`)는 로그인 없이 열리므로
 - 스택: Django(DRF) + Vue (AI 설계안 기준). 챗봇 답변만 SSE 스트리밍(`text/event-stream`), Vue는 `fetch` + `ReadableStream`으로 읽음
 
@@ -150,6 +150,8 @@
 | GET | `/pages/{pageId}/` | 페이지 상세 + 버전 목록 (남이 보면 공개 버전만) | - | `PageDetail` (아래 예시) | ⭕ |
 | PATCH | `/pages/{pageId}/` | 페이지 수정 | `{ title?, coverImageUrl? }` | 수정된 페이지 | ✅ 본인 |
 | DELETE | `/pages/{pageId}/` | 페이지 삭제 (소속 버전 전체 삭제) | - | 204 | ✅ 본인 |
+| POST | `/pages/{pageId}/cover/` | 커버 사진 올리기(교체) | multipart `image` (JPG·PNG, 10MB 이하) | `{ coverImageUrl }` | ✅ 본인 |
+| DELETE | `/pages/{pageId}/cover/` | 커버 지우기 (올린 사진·커버 URL 모두) | - | 204 | ✅ 본인 |
 | GET | `/users/me/pages/` | 내 페이지 목록 (비공개 포함) | `?page&size` | `{ items: [PageSummary] }` | ✅ |
 
 ```json
@@ -158,7 +160,7 @@
   "pageId": 12, "title": "나의 마카롱 도전기",
   "menu": { "menuId": 1, "name": "마카롱" },
   "author": { "userId": 3, "nickname": "도연", "profileImageUrl": "..." },
-  "coverImageUrl": "...",
+  "coverImageUrl": "...", "hasCover": true,   // hasCover: 직접 정한 커버가 있으면 true, false면 최근 사진·메뉴 이미지 (v0.35)
   "baseRecipe": { "recipeId": 7, "title": "우유 마카롱", "sourceType": "youtube",
                   "sourceName": "한세 HANSE", "sourceUrl": "https://www.youtube.com/watch?v=..." },  // 기본 레시피로 시작 안 했으면 null
   "forkedFrom": { "versionId": 88, "authorNickname": "유정" },   // 포크 아니면 null
@@ -175,6 +177,7 @@
 
 - `baseRecipeId`(선택, OVENOTE-143): '시작할 레시피'. 고른 메뉴의 레시피이거나 메뉴가 없는 레시피(TheMealDB 일부)만 됨 → 아니면 400 `{ baseRecipeId: ["고른 메뉴의 레시피가 아니에요."] }`. 만들 때만 정하고 `PATCH`로는 못 바꿈(`menuId`와 같음). 레시피가 지워지면 `baseRecipe: null`
 - ver.1 재료·과정·굽기 채우기는 화면이 `GET /recipes/{id}/`로 함(서버가 버전을 대신 만들지 않음)
+- 커버(`coverImageUrl`·`hasCover`, v0.35 OVENOTE-16): `hasCover`는 직접 정한 커버(올린 사진 또는 커버 URL)가 있는지. 올린 커버 사진 → `coverImageUrl`로 정한 주소 → 가장 최근 버전의 첫 사진(남에게는 공개 버전만) → 메뉴 기본 이미지 순. 커버는 한 가지만 남음: 사진을 올리면 예전 커버 URL을 비우고, `PATCH`로 `coverImageUrl`을 보내면(빈 값 포함) 올린 사진을 내림. 교체·삭제·페이지 삭제·회원 탈퇴 때 예전 사진 파일도 지움. 페이지 생성 화면은 `POST /pages/` 뒤에 이 API로 사진을 올림. 사진 올리기 제한(0장, 20회/분)에 함께 셈
 
 ## 6. 버전 게시글 (필수)
 
@@ -692,6 +695,7 @@ data: {"code": "LLM_ERROR", "message": "몽실이가 답하지 못했어요. 잠
 ---
 
 ## 변경 이력
+- **v0.35 (12/23)** 페이지 커버 사진 업로드(5장): `POST·DELETE /pages/{pageId}/cover/`(multipart `image`, JPG·PNG 10MB). 커버 우선순위 = 올린 사진 → `coverImageUrl` → 최근 버전 첫 사진 → 메뉴 기본 이미지. PageSummary·PageDetail에 `hasCover`. 레시피북(16장) `coverImageUrl`도 올린 사진을 씀 (OVENOTE-16·70·67·69)
 - **v0.34 (12/23)** 베이킹 취향 설문(3-1장): `GET·PUT /users/me/baking-profile/`, `experience` 4단계 + `interests`(중분류 목록), 빈 값 PUT = 건너뜀, `updatedAt: null` = 아직 안 봄. 탈퇴하면 함께 삭제 (OVENOTE-190·191)
 - **v0.33 (12/23)** 탐색 목록 페이지 번호 처리: `GET /feed/`·`GET /recipes/`의 `size` 최대 50 → 90(화면은 30·60·90개씩, 기본 30). 공통 규칙에 `size` 기본·최대값과 범위 밖 `page` 404 명시 (OVENOTE-182·183)
 - **v0.32 (12/23)** 기록 결과 3단계(6장 `outcome`: `fail` 실패 / `partial` 잘 됐지만 아쉬움 / `success` 만족). 증상 태그는 `fail`만 필수, `success`는 태그 없이 메모도 선택. 기존 별 5개 기록은 `partial`, 나머지는 `fail`. 성공 기준 = 결과 `success` 또는 별 5개, `firstTryBadge`('한 번에 성공') 추가, 대시보드 `firstTryCount`·`firstTry`. `success`는 AI 분석 안 함(400 `OUTCOME_SUCCESS`) (OVENOTE-179·180)

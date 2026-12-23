@@ -116,7 +116,8 @@ YouTube 61개 · TheMealDB · 팀 초안 레시피를 한 테이블에 넣고 `s
 | forked_from_id → **forked_from_version** | ✏️ | `ForeignKey("Version", SET_NULL, null=True, blank=True, related_name="forks")` | API 포크는 **버전** 단위(`POST /versions/{id}/fork`, `forkedFrom.versionId`) |
 | forked_from_nickname | 🆕 | `CharField(max_length=20, blank=True)` | 원본이 지워져도 "○○님 레시피에서 시작" 유지 |
 | title | | `CharField(max_length=100)` | |
-| cover_image → cover_image_url | ✏️ | `URLField(blank=True)` | API가 업로드 후 URL을 받음(`coverImageUrl`) |
+| cover_image → cover_image_url | ✏️ | `URLField(blank=True)` | 바깥 주소로 정한 커버(`PATCH coverImageUrl`) |
+| cover_image | 🆕 | `ImageField(upload_to="covers/%Y/%m/", blank=True)` | 직접 올린 커버 사진(`POST /pages/{id}/cover/`, OVENOTE-16). 있으면 `cover_image_url`보다 먼저 씀. 둘 중 하나만 남김 |
 | goal | ✏️ 선택 | `CharField(max_length=200, blank=True)` | 목표는 버전마다 따로 있음. 페이지 목표는 선택 (API 미반영 → 추가 필요) |
 | status | | `CharField(max_length=10, choices=[("ing","진행 중"),("done","완료")], default="ing")` | API 미반영 → `PATCH /pages/{id}`에 추가 필요 |
 | created_at / updated_at | 🆕 updated_at | `auto_now_add` / `auto_now` | |
